@@ -26,6 +26,8 @@ import Dashboard from './pages/admin/Dashboard';
 import AdminProducts from './pages/admin/Products';
 import AdminOrders from './pages/admin/Orders';
 import Customers from './pages/admin/Customers';
+import AdminEmployees from './pages/admin/Employees';
+import AdminPaymentAccounts from './pages/admin/PaymentAccounts';
 
 export const router = createBrowserRouter([
   {
@@ -65,6 +67,8 @@ export const router = createBrowserRouter([
       { path: 'products', Component: AdminProducts },
       { path: 'orders', Component: AdminOrders },
       { path: 'customers', Component: Customers },
+      { path: 'employees', Component: AdminEmployees },
+      { path: 'cuentas-cobro', Component: AdminPaymentAccounts },
     ],
   },
 ]);

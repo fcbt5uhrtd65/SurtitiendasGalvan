@@ -11,6 +11,7 @@ class Role(models.Model):
         ADMIN = 'ADMIN', 'Administrador'
         CLIENTE = 'CLIENTE', 'Cliente'
         VENDEDOR = 'VENDEDOR', 'Vendedor'
+        CONTABILIDAD = 'CONTABILIDAD', 'Contabilidad'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=20, choices=Name.choices, unique=True)

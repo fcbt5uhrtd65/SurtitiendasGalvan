@@ -19,3 +19,7 @@ class IsAdmin(HasRole):
 
 class IsAdminOrVendedor(HasRole):
     allowed_roles = {Role.Name.ADMIN, Role.Name.VENDEDOR}
+
+
+class IsAccounting(HasRole):
+    allowed_roles = {Role.Name.ADMIN, Role.Name.CONTABILIDAD}

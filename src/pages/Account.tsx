@@ -3,7 +3,7 @@ import { useStore } from '../context/StoreContext';
 import { LOYALTY_MILESTONE_ORDER_NUMBER, countValidPurchases } from '../services/orders.service';
 import { Package, Heart, MapPin, CreditCard, Gift, Bell, HelpCircle, LogOut, ChevronRight, User, Shield } from '../components/Icons';
 
-const STAFF_ROLES = new Set(['ADMIN', 'VENDEDOR']);
+const STAFF_ROLES = new Set(['ADMIN', 'VENDEDOR', 'CONTABILIDAD']);
 
 export default function Account() {
   const navigate = useNavigate();

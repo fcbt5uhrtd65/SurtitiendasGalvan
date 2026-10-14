@@ -9,13 +9,17 @@ import { ApiError, getTokens } from '../services/http';
 export type { Order, OrderStatus } from '../services/orders.service';
 export type { Customer } from '../services/customers.service';
 
-const ADMIN_ROLES = new Set(['ADMIN', 'VENDEDOR']);
+const ADMIN_ROLES = new Set(['ADMIN', 'VENDEDOR', 'CONTABILIDAD']);
+
+/** Ruta de inicio del panel según el rol. */
+export const homePathForRole = (role?: string) => (role === 'CONTABILIDAD' ? '/admin/cuentas-cobro' : '/admin/dashboard');
 
 interface AdminState {
   isAuthenticated: boolean;
   authLoading: boolean;
   loginError: string | null;
   currentUser: authService.User | null;
+  homePath: string;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
 
@@ -62,18 +66,19 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const refreshCustomers = () => customersService.listCustomers().then(setCustomers).catch(() => setCustomers([]));
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    // Contabilidad no consulta tienda (el backend le respondería 403).
+    if (!isAuthenticated || currentUser?.role === 'CONTABILIDAD') return;
     catalogService.listCategories().then(setCategories).catch(() => setCategories([]));
     refreshProducts();
     refreshOrders();
     refreshCustomers();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, currentUser?.role]);
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
       const result = await authService.login(email, password);
       if (result.error || !result.user || !ADMIN_ROLES.has(result.user.role)) {
-        setLoginError('Usuario o contraseña incorrectos, o la cuenta no tiene permisos de administrador.');
+        setLoginError('Usuario o contraseña incorrectos, o la cuenta no tiene acceso al panel.');
         authService.logout();
         return false;
       }
@@ -111,7 +116,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
   return (
     <AdminContext.Provider value={{
-      isAuthenticated, authLoading, loginError, currentUser, login, logout,
+      isAuthenticated, authLoading, loginError, currentUser, homePath: homePathForRole(currentUser?.role), login, logout,
       products, categories, addProduct, updateProduct, deleteProduct,
       orders, updateOrderStatus, customers,
     }}>

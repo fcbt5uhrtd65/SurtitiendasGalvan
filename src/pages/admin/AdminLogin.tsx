@@ -4,20 +4,19 @@ import { useAdmin } from '../../context/AdminContext';
 
 export default function AdminLogin() {
   const navigate = useNavigate();
-  const { login, isAuthenticated, loginError } = useAdmin();
+  const { login, isAuthenticated, loginError, homePath } = useAdmin();
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => { if (isAuthenticated) navigate('/admin/dashboard'); }, [isAuthenticated, navigate]);
+  useEffect(() => { if (isAuthenticated) navigate(homePath); }, [isAuthenticated, homePath, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     const ok = await login(user, pass);
-    if (ok) navigate('/admin/dashboard');
-    else setLoading(false);
+    if (!ok) setLoading(false);
   };
 
   return (
@@ -68,7 +67,7 @@ export default function AdminLogin() {
               <span className="text-gray-400 text-xs font-semibold" style={{ fontFamily: 'Outfit, sans-serif' }}>Surtitiendas Galván</span>
             </div>
             <h1 className="text-white text-2xl font-bold" style={{ fontFamily: 'Outfit, sans-serif' }}>Acceso restringido</h1>
-            <p className="text-gray-500 text-sm mt-1">Solo para administradores autorizados</p>
+            <p className="text-gray-500 text-sm mt-1">Solo para personal autorizado</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -118,7 +117,7 @@ export default function AdminLogin() {
 
           <div className="mt-6 bg-gray-900 border border-gray-800 rounded-lg px-4 py-3 text-xs text-gray-500 space-y-1">
             <p className="font-semibold text-gray-400 mb-1">Acceso de administrador:</p>
-            <p>Usa el correo y contraseña del superusuario que creaste con <code className="text-gray-300 font-mono">python manage.py createsuperuser</code>, o cualquier cuenta con rol ADMIN o VENDEDOR.</p>
+            <p>Usa el correo y contraseña del superusuario que creaste con <code className="text-gray-300 font-mono">python manage.py createsuperuser</code>, o cualquier cuenta con rol ADMIN, VENDEDOR o CONTABILIDAD.</p>
           </div>
         </div>
       </div>

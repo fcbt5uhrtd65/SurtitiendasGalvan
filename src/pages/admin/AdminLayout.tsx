@@ -2,22 +2,32 @@ import { useEffect } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router';
 import { useAdmin } from '../../context/AdminContext';
 
+const STORE_ROLES = ['ADMIN', 'VENDEDOR'];
+
 const navItems = [
   {
-    to: '/admin/dashboard', label: 'Dashboard',
+    to: '/admin/dashboard', label: 'Dashboard', roles: STORE_ROLES,
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>,
   },
   {
-    to: '/admin/products', label: 'Productos',
+    to: '/admin/products', label: 'Productos', roles: STORE_ROLES,
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>,
   },
   {
-    to: '/admin/orders', label: 'Pedidos',
+    to: '/admin/orders', label: 'Pedidos', roles: STORE_ROLES,
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>,
   },
   {
-    to: '/admin/customers', label: 'Clientes',
+    to: '/admin/customers', label: 'Clientes', roles: STORE_ROLES,
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+  },
+  {
+    to: '/admin/cuentas-cobro', label: 'Cuentas de cobro', roles: ['ADMIN', 'CONTABILIDAD'],
+    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>,
+  },
+  {
+    to: '/admin/employees', label: 'Empleados', roles: ['ADMIN'],
+    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>,
   },
 ];
 
@@ -26,22 +36,29 @@ const breadcrumbMap: Record<string, string> = {
   '/admin/products': 'Productos',
   '/admin/orders': 'Pedidos',
   '/admin/customers': 'Clientes',
+  '/admin/cuentas-cobro': 'Cuentas de cobro',
+  '/admin/employees': 'Empleados',
 };
 
 export default function AdminLayout() {
-  const { isAuthenticated, authLoading, currentUser, logout, orders, products } = useAdmin();
+  const { isAuthenticated, authLoading, currentUser, homePath, logout, orders, products } = useAdmin();
   const navigate = useNavigate();
   const location = useLocation();
 
+  const role = currentUser?.role ?? '';
+  const visibleNav = navItems.filter(item => item.roles.includes(role));
+  const canView = navItems.some(item => item.roles.includes(role) && location.pathname.startsWith(item.to));
+
   useEffect(() => {
     if (!authLoading && !isAuthenticated) navigate('/admin');
-  }, [authLoading, isAuthenticated, navigate]);
+    else if (!authLoading && isAuthenticated && !canView) navigate(homePath, { replace: true });
+  }, [authLoading, isAuthenticated, canView, homePath, navigate]);
 
-  if (authLoading || !isAuthenticated) return null;
+  if (authLoading || !isAuthenticated || !canView) return null;
 
   const pendingOrders = orders.filter(o => o.status === 'PENDIENTE' || o.status === 'CONFIRMADO' || o.status === 'EMPACADO').length;
   const lowStock = products.filter(p => p.stock > 0 && p.stock <= 5).length;
-  const alerts = pendingOrders + lowStock;
+  const alerts = role === 'CONTABILIDAD' ? 0 : pendingOrders + lowStock;
   const currentLabel = breadcrumbMap[location.pathname] ?? '';
 
   return (
@@ -66,7 +83,7 @@ export default function AdminLayout() {
         {/* Nav */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest px-3 mb-2">Menú principal</p>
-          {navItems.map(item => (
+          {visibleNav.map(item => (
             <NavLink
               key={item.to}
               to={item.to}
