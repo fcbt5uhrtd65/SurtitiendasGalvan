@@ -82,64 +82,100 @@ export async function deleteEmployee(id: string): Promise<void> {
 export interface PaymentAccount {
   id: string;
   consecutive: number;
+  issueDate: string;
+  serviceTitle: string;
+
   contractorName: string;
   contractorDocument: string;
+  contractorDocumentCity: string;
+  contractorAddress: string;
+  contractorCity: string;
+  contractorEmail: string;
   contractorPhone: string;
-  issueDate: string;
+
+  clientName: string;
+  clientBranch: string;
+  clientDocument: string;
+  clientAddress: string;
+  clientCity: string;
+  clientLegalRep: string;
+  clientLegalRepDocument: string;
+
   description: string;
+  contractReference: string;
+  periodStart: string;
+  periodEnd: string;
+  supervisor: string;
+  requisitionNumber: string;
+  requisitionDate: string;
+
   amount: number;
+  vatNote: string;
   noWithholdingLetter: boolean;
-  paymentInfo: string;
+  contractObject: string;
+  monthlyValue: number | null;
+
+  bankName: string;
+  accountType: string;
+  accountNumber: string;
+  accountHolder: string;
+  accountHolderDocument: string;
+
+  signature: string;
 }
 
 export type NewPaymentAccount = Omit<PaymentAccount, 'id' | 'consecutive'>;
 
-interface PaymentAccountDTO {
-  id: string;
-  consecutive: number;
-  contractor_name: string;
-  contractor_document: string;
-  contractor_phone: string;
-  issue_date: string;
-  description: string;
-  amount: string;
-  no_withholding_letter: boolean;
-  payment_info: string;
+const DATE_KEYS = new Set(['periodStart', 'periodEnd', 'requisitionDate']);
+const toSnake = (key: string) => key.replace(/[A-Z]/g, c => `_${c.toLowerCase()}`);
+const toCamel = (key: string) => key.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+
+function adaptPaymentAccount(dto: Record<string, unknown>): PaymentAccount {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(dto)) {
+    const camel = toCamel(key);
+    result[camel] = camel === 'amount' ? Number(value) : camel === 'monthlyValue' ? (value == null ? null : Number(value)) : value ?? (DATE_KEYS.has(camel) ? '' : value);
+  }
+  return result as unknown as PaymentAccount;
 }
 
-function adaptPaymentAccount(dto: PaymentAccountDTO): PaymentAccount {
-  return {
-    id: dto.id,
-    consecutive: dto.consecutive,
-    contractorName: dto.contractor_name,
-    contractorDocument: dto.contractor_document,
-    contractorPhone: dto.contractor_phone,
-    issueDate: dto.issue_date,
-    description: dto.description,
-    amount: Number(dto.amount),
-    noWithholdingLetter: dto.no_withholding_letter,
-    paymentInfo: dto.payment_info,
-  };
+function serializePaymentAccount(input: NewPaymentAccount): Record<string, unknown> {
+  const payload: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(input)) {
+    payload[toSnake(key)] = (DATE_KEYS.has(key) && value === '') || (key === 'monthlyValue' && !value) ? null : value;
+  }
+  return payload;
 }
 
-export async function listPaymentAccounts(): Promise<PaymentAccount[]> {
-  const data = await apiFetch<Paginated<PaymentAccountDTO>>('/accounting/payment-accounts/?page_size=100');
-  return data.results.map(adaptPaymentAccount);
+export interface PaymentAccountFilters {
+  page?: number;
+  pageSize?: number;
+  name?: string;
+  idNumber?: string;
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+export interface PaymentAccountPage {
+  results: PaymentAccount[];
+  count: number;
+  totalPages: number;
+}
+
+export async function listPaymentAccounts(filters: PaymentAccountFilters = {}): Promise<PaymentAccountPage> {
+  const query = new URLSearchParams({ page: String(filters.page ?? 1), page_size: String(filters.pageSize ?? 10) });
+  if (filters.name) query.set('name', filters.name);
+  if (filters.idNumber && /^\d+$/.test(filters.idNumber)) query.set('id_number', filters.idNumber);
+  if (filters.dateFrom) query.set('date_from', filters.dateFrom);
+  if (filters.dateTo) query.set('date_to', filters.dateTo);
+  const data = await apiFetch<{ results: Record<string, unknown>[]; count: number; total_pages: number }>(`/accounting/payment-accounts/?${query}`);
+  return { results: data.results.map(adaptPaymentAccount), count: data.count, totalPages: Math.max(1, data.total_pages) };
 }
 
 export async function createPaymentAccount(input: NewPaymentAccount): Promise<PaymentAccount> {
-  const dto = await apiFetch<PaymentAccountDTO>('/accounting/payment-accounts/', {
+  const dto = await apiFetch<Record<string, unknown>>('/accounting/payment-accounts/', {
     method: 'POST',
-    body: JSON.stringify({
-      contractor_name: input.contractorName,
-      contractor_document: input.contractorDocument,
-      contractor_phone: input.contractorPhone,
-      issue_date: input.issueDate,
-      description: input.description,
-      amount: input.amount,
-      no_withholding_letter: input.noWithholdingLetter,
-      payment_info: input.paymentInfo,
-    }),
+    body: JSON.stringify(serializePaymentAccount(input)),
   });
   return adaptPaymentAccount(dto);
 }

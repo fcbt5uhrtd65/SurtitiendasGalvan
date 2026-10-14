@@ -1,17 +1,15 @@
 import { jsPDF } from 'jspdf';
 import type { Employee } from '../services/accounting.service';
 import type { PaymentAccount } from '../services/accounting.service';
-import { pesosToWords } from './numberToWords';
+import {
+  COMPANY, DECLARATION, DISCLAIMER, accountNumber, amountInWords, clientLines, conceptDetails, contractorLines, documentFileName,
+  formatCOP, formatLongDate, hasPaymentInfo, letterContent, personLines, shortDate, totalLabel, totalsLine,
+} from './documentText';
+
+export { formatCOP, formatLongDate };
 
 const BLUE: [number, number, number] = [11, 45, 107];
-const COMPANY = 'Surtitiendas Galván';
 const MARGIN = 20;
-
-export const formatCOP = (n: number) =>
-  new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
-
-export const formatLongDate = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
 
 function header(doc: jsPDF, title: string) {
   const width = doc.internal.pageSize.getWidth();
@@ -92,79 +90,239 @@ export function downloadCredentialsPdf(employee: Employee, loginUrl: string) {
   doc.save(`credenciales-${employee.email.split('@')[0]}.pdf`);
 }
 
-export const SWORN_LETTER_TITLE = 'Manifestación bajo la gravedad de juramento';
+const INK: [number, number, number] = [20, 30, 60];
+const ACCENT: [number, number, number] = [200, 30, 45];
+const MUTED: [number, number, number] = [100, 112, 135];
+const PAGE_W = 210;
+const LEFT = 20;
+const RIGHT = PAGE_W - 20;
+const COL2 = 112;
 
-export function downloadPaymentAccountPdf(account: PaymentAccount, city = 'Colombia') {
-  const doc = new jsPDF();
-  const number = String(account.consecutive).padStart(4, '0');
-  header(doc, `Cuenta de cobro No. ${number}`);
+function setText(doc: jsPDF, opts: { size: number; bold?: boolean; color?: [number, number, number] }) {
+  doc.setFont('helvetica', opts.bold ? 'bold' : 'normal');
+  doc.setFontSize(opts.size);
+  doc.setTextColor(...(opts.color ?? INK));
+}
 
-  let y = 44;
-  y = paragraph(doc, `${city}, ${formatLongDate(account.issueDate)}`, y);
-  y += 6;
+/** Escribe líneas ajustadas al ancho dado y devuelve la nueva posición vertical. */
+function block(doc: jsPDF, text: string | string[], x: number, y: number, width: number, opts: { size: number; bold?: boolean; color?: [number, number, number]; gap?: number }): number {
+  setText(doc, opts);
+  const lines = (Array.isArray(text) ? text : [text]).flatMap(t => doc.splitTextToSize(t, width) as string[]);
+  const lineHeight = opts.size * 0.46;
+  doc.text(lines, x, y);
+  return y + lines.length * lineHeight + (opts.gap ?? 0);
+}
 
-  y = label(doc, 'Debe a', y);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.text(account.contractorName, MARGIN, y);
-  y += 6;
+function heading(doc: jsPDF, text: string, x: number, y: number): number {
+  setText(doc, { size: 9.5, bold: true, color: ACCENT });
+  doc.text(text.toUpperCase(), x, y);
+  return y + 6;
+}
+
+function labeledField(doc: jsPDF, label: string, value: string, x: number, y: number, width = 80): number {
+  setText(doc, { size: 9.5, bold: true, color: MUTED });
+  doc.text(label.toUpperCase(), x, y);
+  return block(doc, value || '—', x, y + 6, width, { size: 11, bold: true, gap: 3 });
+}
+
+export interface DocumentOptions {
+  /** Incluir la imagen de la firma (por defecto sí). Sin firma queda la línea en blanco para firmar a mano. */
+  signature?: boolean;
+}
+
+export function buildPaymentAccountPdf(source: PaymentAccount, options: DocumentOptions = {}): jsPDF {
+  const account = options.signature === false ? { ...source, signature: '' } : source;
+  const doc = new jsPDF({ unit: 'mm', format: 'letter' });
+  const number = accountNumber(account);
+
+  // Título y numeración
+  setText(doc, { size: 22, bold: true });
+  doc.text('CUENTA DE COBRO', LEFT, 24);
+  setText(doc, { size: 10, color: ACCENT });
+  doc.text(`No. ${number}   |   Fecha: ${shortDate(account.issueDate)}`, RIGHT, 33, { align: 'right' });
+  let y = 41;
+  if (account.serviceTitle) y = block(doc, account.serviceTitle.toUpperCase(), LEFT, y, RIGHT - LEFT, { size: 10, bold: true, color: MUTED, gap: 5 });
+  else y += 3;
+
+  // Prestador / Cliente
+  const colWidth = COL2 - LEFT - 6;
+  const clientWidth = RIGHT - COL2;
+  let yLeft = heading(doc, 'Prestador', LEFT, y);
+  let yRight = heading(doc, 'Cliente', COL2, y);
+
+  yLeft = block(doc, account.contractorName, LEFT, yLeft, colWidth, { size: 11, bold: true, gap: 1.5 });
+  yLeft = block(doc, contractorLines(account), LEFT, yLeft, colWidth, { size: 10, color: MUTED, gap: 1 });
+
+  yRight = block(doc, account.clientName, COL2, yRight, clientWidth, { size: 11, bold: true, gap: 1.5 });
+  yRight = block(doc, clientLines(account), COL2, yRight, clientWidth, { size: 10, color: MUTED, gap: 1 });
+  y = Math.max(yLeft, yRight) + 3;
+
+  // Concepto
+  y = heading(doc, 'Concepto', LEFT, y);
+  y = block(doc, account.description, LEFT, y, RIGHT - LEFT, { size: 11, gap: 2 });
+  const details = conceptDetails(account);
+  if (details.length) y = block(doc, details, LEFT, y, RIGHT - LEFT, { size: 10, color: MUTED, gap: 2 });
+  y += 1;
+
+  // Valor total
+  y = heading(doc, 'Valor total', LEFT, y);
+  block(doc, amountInWords(account), LEFT, y, 100, { size: 9.5, bold: true, color: ACCENT });
+  setText(doc, { size: 18, bold: true });
+  doc.text(totalLabel(account), RIGHT, y + 6, { align: 'right' });
+  y += 13;
+  y = block(doc, totalsLine(account), LEFT, y, RIGHT - LEFT, { size: 9, color: MUTED, gap: 6 });
+
+  // Información de pago
+  if (hasPaymentInfo(account)) {
+    y = heading(doc, 'Información de pago', LEFT, y);
+    const rowTop = y;
+    const a = labeledField(doc, 'Entidad financiera', account.bankName, LEFT, rowTop);
+    const b = labeledField(doc, 'Tipo de cuenta', account.accountType, COL2, rowTop);
+    const rowTwo = Math.max(a, b);
+    const c = labeledField(doc, 'Número de cuenta', account.accountNumber, LEFT, rowTwo);
+    let d = labeledField(doc, 'Titular', account.accountHolder, COL2, rowTwo);
+    if (account.accountHolderDocument) d = block(doc, `C.C. ${account.accountHolderDocument}`, COL2, d - 3, clientWidth, { size: 10, color: MUTED, gap: 3 });
+    y = Math.max(c, d) + 2;
+  }
+
+  // Declaración
+  y = block(
+    doc,
+    DECLARATION,
+    LEFT, y, RIGHT - LEFT, { size: 8.5, color: MUTED, gap: 1.5 },
+  );
+  y = block(doc, DISCLAIMER, LEFT, y, RIGHT - LEFT, { size: 8, color: MUTED, gap: 5 });
+
+  // Firma
+  if (y > 232) { doc.addPage(); y = 30; }
+  setText(doc, { size: 10.5 });
+  doc.text('Atentamente,', LEFT, y);
+  y = drawSignature(doc, account, y + 4);
+
+  if (account.noWithholdingLetter) addSwornLetter(doc, account);
+
+  return doc;
+}
+
+export function downloadPaymentAccountPdf(account: PaymentAccount, options: DocumentOptions = {}) {
+  buildPaymentAccountPdf(account, options).save(documentFileName(account, 'pdf'));
+}
+
+/** URL temporal (blob) para mostrar el PDF en un visor. Liberar con URL.revokeObjectURL. */
+export function previewPaymentAccountUrl(account: PaymentAccount, options: DocumentOptions = {}): string {
+  return URL.createObjectURL(buildPaymentAccountPdf(account, options).output('blob'));
+}
+
+function drawSignature(doc: jsPDF, account: PaymentAccount, top: number, asLetter = false): number {
+  const lineY = top + 20;
+  if (account.signature) {
+    try {
+      const format = account.signature.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
+      const props = doc.getImageProperties(account.signature);
+      const height = 18;
+      const width = Math.min(60, (props.width / props.height) * height);
+      doc.addImage(account.signature, format, LEFT + 2, lineY - height, width, height);
+    } catch {
+      // firma ilegible: se deja la línea en blanco para firmar a mano
+    }
+  }
+  doc.setDrawColor(...MUTED);
+  doc.line(LEFT, lineY, LEFT + 75, lineY);
+  let y = block(doc, asLetter ? account.contractorName.toUpperCase() : account.contractorName, LEFT, lineY + 6, 90, { size: 11, bold: true, gap: 0.5 });
+  const docLine = `C.C. ${account.contractorDocument}${!asLetter && account.contractorDocumentCity ? ` de ${account.contractorDocumentCity}` : ''}`;
+  y = block(doc, docLine, LEFT, y, 90, { size: 9.5, color: MUTED, gap: 0.5 });
+  const contact = personLines([account.contractorEmail, account.contractorPhone ? `Tel. ${account.contractorPhone}` : '']).join(' · ');
+  if (!asLetter && contact) y = block(doc, contact, LEFT, y, 120, { size: 9.5, color: MUTED });
+  return y;
+}
+
+/**
+ * Párrafo con texto en negrita marcado con **doble asterisco**, ajustado al ancho y justificado.
+ * Devuelve la nueva posición vertical.
+ */
+function richParagraph(doc: jsPDF, markup: string, y: number, opts: { size?: number; gap?: number; justify?: boolean } = {}): number {
+  const size = opts.size ?? 10;
+  const width = RIGHT - LEFT;
+  const lineHeight = size * 0.5;
+  doc.setFontSize(size);
+  doc.setTextColor(...INK);
+  // getTextWidth aplica kerning, pero el PDF dibuja el texto sin él: medir sin kerning evita espacios apretados.
+  const measure = (text: string) => doc.getStringUnitWidth(text, { kerning: {} as never }) * size / doc.internal.scaleFactor;
+
+  type Run = { text: string; bold: boolean; width: number };
+  type Word = { runs: Run[]; width: number };
+  const words: Word[] = [];
+  let open: Word | null = null;
+  markup.split('**').forEach((chunk, index) => {
+    const bold = index % 2 === 1;
+    doc.setFont('helvetica', bold ? 'bold' : 'normal');
+    for (const part of chunk.split(/(\s+)/)) {
+      if (part === '') continue;
+      if (/^\s+$/.test(part)) { open = null; continue; }
+      const run = { text: part, bold, width: measure(part) };
+      if (!open) { open = { runs: [], width: 0 }; words.push(open); }
+      open.runs.push(run);
+      open.width += run.width;
+    }
+  });
+
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(11);
-  doc.text(`C.C. / NIT ${account.contractorDocument}`, MARGIN, y);
-  if (account.contractorPhone) { y += 5.5; doc.text(`Tel. ${account.contractorPhone}`, MARGIN, y); }
-  y += 12;
+  const space = measure(' ');
+  const lines: Word[][] = [];
+  let current: Word[] = [];
+  let used = 0;
+  for (const word of words) {
+    const needed = current.length ? used + space + word.width : word.width;
+    if (needed > width && current.length) {
+      lines.push(current);
+      current = [word];
+      used = word.width;
+    } else {
+      current.push(word);
+      used = needed;
+    }
+  }
+  if (current.length) lines.push(current);
 
-  y = label(doc, 'La suma de', y);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(16);
-  doc.text(formatCOP(account.amount), MARGIN, y + 1);
+  lines.forEach((line, index) => {
+    const isLast = index === lines.length - 1;
+    const natural = line.reduce((sum, w) => sum + w.width, 0);
+    const gapWidth = (opts.justify ?? true) && !isLast && line.length > 1 ? (width - natural) / (line.length - 1) : space;
+    let x = LEFT;
+    for (const word of line) {
+      for (const run of word.runs) {
+        doc.setFont('helvetica', run.bold ? 'bold' : 'normal');
+        doc.text(run.text, x, y + index * lineHeight);
+        x += run.width;
+      }
+      x += gapWidth;
+    }
+  });
+  return y + lines.length * lineHeight + (opts.gap ?? 3);
+}
+
+const formatCOPCompact = (n: number) => formatCOP(n).replace(/\s/g, '');
+
+function addSwornLetter(doc: jsPDF, account: PaymentAccount) {
+  doc.addPage();
+  const letter = letterContent(account);
+
+  let y = 28;
+  y = richParagraph(doc, letter.dateLine, y, { justify: false, gap: 7 });
+  y = richParagraph(doc, `**Señores,**`, y, { justify: false, gap: 1 });
+  y = richParagraph(doc, `**${letter.clientName}**`, y, { justify: false, gap: 1 });
+  if (letter.clientNit) y = richParagraph(doc, letter.clientNit, y, { justify: false, gap: 1 });
+  y += 5;
+  y = richParagraph(doc, `**${letter.reference}**`, y, { justify: false, gap: 6 });
+
+  setText(doc, { size: 10.5, bold: true });
+  doc.text(letter.title, PAGE_W / 2, y, { align: 'center' });
   y += 8;
-  y = paragraph(doc, `(${pesosToWords(account.amount)})`, y, 10);
+
+  for (const paragraph of letter.paragraphs) y = richParagraph(doc, paragraph, y, { gap: 3.5 });
+
   y += 4;
-
-  y = label(doc, 'Por concepto de', y);
-  y = paragraph(doc, account.description, y);
-
-  if (account.paymentInfo) {
-    y += 2;
-    y = label(doc, 'Datos para el pago', y);
-    y = paragraph(doc, account.paymentInfo, y);
-  }
-
-  if (account.noWithholdingLetter) {
-    y += 2;
-    y = paragraph(doc, 'Se adjunta carta bajo la gravedad de juramento en la que el contratista manifiesta que no está sujeto a retención en la fuente.', y, 10);
-  }
-
-  y += 10;
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(11);
-  doc.text('Cordialmente,', MARGIN, y);
-  signature(doc, account.contractorName, account.contractorDocument, y + 4);
-
-  if (account.noWithholdingLetter) {
-    doc.addPage();
-    header(doc, `Anexo a la cuenta de cobro No. ${number}`);
-    let ly = 46;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(13);
-    doc.text(SWORN_LETTER_TITLE.toUpperCase(), MARGIN, ly);
-    ly += 12;
-    ly = paragraph(doc, `${city}, ${formatLongDate(account.issueDate)}`, ly);
-    ly += 4;
-    ly = paragraph(doc, `Señores\n${COMPANY}`, ly);
-    ly += 4;
-    ly = paragraph(
-      doc,
-      `Yo, ${account.contractorName}, identificado(a) con C.C. / NIT ${account.contractorDocument}, manifiesto bajo la gravedad de juramento que no estoy obligado(a) a que se me practique retención en la fuente por concepto de los servicios prestados y facturados mediante la cuenta de cobro No. ${number}, por valor de ${formatCOP(account.amount)}, en cumplimiento de la normativa tributaria vigente.`,
-      ly,
-    );
-    ly = paragraph(doc, 'Declaro que la información aquí consignada es veraz y me comprometo a informar oportunamente cualquier cambio en mi situación tributaria que modifique esta condición.', ly);
-    ly += 8;
-    doc.setFont('helvetica', 'normal');
-    doc.text('Atentamente,', MARGIN, ly);
-    signature(doc, account.contractorName, account.contractorDocument, ly + 4);
-  }
-
-  doc.save(`cuenta-de-cobro-${number}.pdf`);
+  setText(doc, { size: 10 });
+  doc.text('Cordialmente,', LEFT, y);
+  drawSignature(doc, account, y + 4, true);
 }

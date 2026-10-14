@@ -84,19 +84,41 @@ class SetPasswordSerializer(serializers.Serializer):
         return value
 
 
+PAYMENT_ACCOUNT_FIELDS = [
+    'issue_date', 'service_title',
+    'contractor_name', 'contractor_document', 'contractor_document_city', 'contractor_address',
+    'contractor_city', 'contractor_email', 'contractor_phone',
+    'client_name', 'client_branch', 'client_document', 'client_address', 'client_city',
+    'client_legal_rep', 'client_legal_rep_document',
+    'description', 'contract_reference', 'period_start', 'period_end', 'supervisor',
+    'requisition_number', 'requisition_date',
+    'amount', 'vat_note', 'no_withholding_letter', 'contract_object', 'monthly_value',
+    'bank_name', 'account_type', 'account_number', 'account_holder', 'account_holder_document',
+    'signature',
+]
+
+
 class PaymentAccountSerializer(serializers.ModelSerializer):
     class Meta:
         model = PaymentAccount
-        fields = [
-            'id', 'consecutive', 'contractor_name', 'contractor_document', 'contractor_phone', 'issue_date',
-            'description', 'amount', 'no_withholding_letter', 'payment_info', 'created_at',
-        ]
+        fields = ['id', 'consecutive', 'created_at', *PAYMENT_ACCOUNT_FIELDS]
         read_only_fields = ['id', 'consecutive', 'created_at']
 
     def validate_contractor_document(self, value: str) -> str:
         if not re.fullmatch(r'[\d.\-\s]{5,30}', value):
             raise serializers.ValidationError('Ingresa un número de cédula o NIT válido.')
         return value.strip()
+
+    def validate_signature(self, value: str) -> str:
+        if value and (not value.startswith('data:image/') or len(value) > 400_000):
+            raise serializers.ValidationError('La firma debe ser una imagen de máximo 300 KB.')
+        return value
+
+    def validate(self, attrs):
+        start, end = attrs.get('period_start'), attrs.get('period_end')
+        if start and end and end < start:
+            raise serializers.ValidationError({'period_end': 'La fecha final no puede ser anterior a la inicial.'})
+        return attrs
 
     def validate_amount(self, value):
         if value <= 0:

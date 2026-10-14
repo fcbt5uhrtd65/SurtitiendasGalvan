@@ -10,6 +10,7 @@ from apps.accounting.infrastructure.serializers import (
     SetPasswordSerializer,
     generate_password,
 )
+from apps.accounting.interfaces.filters import PaymentAccountFilter
 from apps.identity.interfaces.permissions import IsAccounting, IsAdmin
 from shared.interfaces.viewsets import SoftDeleteModelViewSet
 
@@ -40,5 +41,6 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 class PaymentAccountViewSet(SoftDeleteModelViewSet):
     queryset = PaymentAccount.objects.all()
     serializer_class = PaymentAccountSerializer
+    filterset_class = PaymentAccountFilter
     permission_classes = [IsAccounting]
     http_method_names = ['get', 'post', 'delete', 'head', 'options']

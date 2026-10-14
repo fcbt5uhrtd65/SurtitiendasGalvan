@@ -104,3 +104,16 @@ def test_monto_invalido_se_rechaza(admin_client):
         'description': 'Trabajo', 'amount': '0',
     })
     assert response.status_code == 400
+
+
+def test_historial_se_filtra_por_nombre_id_y_fechas(admin_client):
+    base = {'contractor_document': '123456789', 'description': 'Trabajo', 'amount': '100000'}
+    admin_client.post('/api/v1/accounting/payment-accounts/', {**base, 'contractor_name': 'Ana Gómez', 'issue_date': '2026-08-10'})
+    admin_client.post('/api/v1/accounting/payment-accounts/', {**base, 'contractor_name': 'Luis Pérez', 'issue_date': '2026-09-15'})
+    url = '/api/v1/accounting/payment-accounts/'
+
+    assert admin_client.get(url, {'name': 'gómez'}).data['count'] == 1
+    assert admin_client.get(url, {'id_number': 2}).data['results'][0]['contractor_name'] == 'Luis Pérez'
+    assert admin_client.get(url, {'date_from': '2026-09-01'}).data['count'] == 1
+    assert admin_client.get(url, {'date_to': '2026-08-31'}).data['count'] == 1
+    assert admin_client.get(url, {'page_size': 1}).data['total_pages'] == 2

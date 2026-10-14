@@ -115,10 +115,15 @@ export default function AdminLogin() {
             </button>
           </form>
 
-          <div className="mt-6 bg-gray-900 border border-gray-800 rounded-lg px-4 py-3 text-xs text-gray-500 space-y-1">
-            <p className="font-semibold text-gray-400 mb-1">Acceso de administrador:</p>
-            <p>Usa el correo y contraseña del superusuario que creaste con <code className="text-gray-300 font-mono">python manage.py createsuperuser</code>, o cualquier cuenta con rol ADMIN, VENDEDOR o CONTABILIDAD.</p>
-          </div>
+          {import.meta.env.DEV && (
+            <div className="mt-6 bg-gray-900 border border-gray-800 rounded-lg px-4 py-3 text-xs text-gray-500 space-y-1">
+              <p className="font-semibold text-gray-400 mb-1">Acceso de administrador (solo desarrollo):</p>
+              <p>Correo: <code className="text-gray-300 font-mono select-all">admin@surtitiendasgalvan.com</code></p>
+              <p>Contraseña: <code className="text-gray-300 font-mono select-all">Admin2026Galvan</code></p>
+              <button type="button" onClick={() => { setUser('admin@surtitiendasgalvan.com'); setPass('Admin2026Galvan'); }}
+                className="text-[#1976E8] hover:underline pt-1">Rellenar automáticamente</button>
+            </div>
+          )}
         </div>
       </div>
     </div>
