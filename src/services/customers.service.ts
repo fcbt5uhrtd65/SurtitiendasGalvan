@@ -1,4 +1,5 @@
-import { apiFetch } from './http';
+import { localDate } from '../utils/date';
+import { apiFetch, apiFetchAll } from './http';
 import { listOrders } from './orders.service';
 
 export interface Customer {
@@ -10,6 +11,9 @@ export interface Customer {
   registeredAt: string;
   totalOrders: number;
   totalSpent: number;
+  firstName: string;
+  lastName: string;
+  isActive: boolean;
 }
 
 interface Paginated<T> {
@@ -25,6 +29,7 @@ interface CustomerDTO {
   phone: string;
   addresses: { city: string; is_default: boolean }[];
   created_at: string;
+  is_active: boolean;
 }
 
 function adaptCustomer(dto: CustomerDTO): Omit<Customer, 'totalOrders' | 'totalSpent'> {
@@ -35,13 +40,17 @@ function adaptCustomer(dto: CustomerDTO): Omit<Customer, 'totalOrders' | 'totalS
     email: dto.email,
     phone: dto.phone,
     city: defaultAddress?.city ?? '',
-    registeredAt: dto.created_at.slice(0, 10),
+    registeredAt: localDate(new Date(dto.created_at)),
+    firstName: dto.first_name,
+    lastName: dto.last_name,
+    isActive: dto.is_active,
   };
 }
 
 export interface Address {
   id: string;
   label: string;
+  department: string;
   city: string;
   addressLine: string;
   isDefault: boolean;
@@ -50,13 +59,14 @@ export interface Address {
 interface AddressDTO {
   id: string;
   label: string;
+  department?: string;
   city: string;
   address_line: string;
   is_default: boolean;
 }
 
 function adaptAddress(dto: AddressDTO): Address {
-  return { id: dto.id, label: dto.label, city: dto.city, addressLine: dto.address_line, isDefault: dto.is_default };
+  return { id: dto.id, label: dto.label, department: dto.department ?? '', city: dto.city, addressLine: dto.address_line, isDefault: dto.is_default };
 }
 
 export async function listAddresses(): Promise<Address[]> {
@@ -67,7 +77,7 @@ export async function listAddresses(): Promise<Address[]> {
 export async function createAddress(input: Omit<Address, 'id'>): Promise<Address> {
   const dto = await apiFetch<AddressDTO>('/customers/addresses/', {
     method: 'POST',
-    body: JSON.stringify({ label: input.label, city: input.city, address_line: input.addressLine, is_default: input.isDefault }),
+    body: JSON.stringify({ label: input.label, department: input.department, city: input.city, address_line: input.addressLine, is_default: input.isDefault }),
   });
   return adaptAddress(dto);
 }
@@ -75,6 +85,7 @@ export async function createAddress(input: Omit<Address, 'id'>): Promise<Address
 export async function updateAddress(id: string, input: Partial<Omit<Address, 'id'>>): Promise<Address> {
   const payload: Record<string, unknown> = {};
   if (input.label !== undefined) payload.label = input.label;
+  if (input.department !== undefined) payload.department = input.department;
   if (input.city !== undefined) payload.city = input.city;
   if (input.addressLine !== undefined) payload.address_line = input.addressLine;
   if (input.isDefault !== undefined) payload.is_default = input.isDefault;
@@ -92,11 +103,11 @@ export async function deleteAddress(id: string): Promise<void> {
 
 export async function listCustomers(): Promise<Customer[]> {
   const [customersData, orders] = await Promise.all([
-    apiFetch<Paginated<CustomerDTO>>('/customers/?page_size=100'),
+    apiFetchAll<CustomerDTO>('/customers/'),
     listOrders(),
   ]);
 
-  return customersData.results.map(dto => {
+  return customersData.map(dto => {
     const profile = adaptCustomer(dto);
     const ownOrders = orders.filter(order => order.customerEmail.toLowerCase() === profile.email.toLowerCase());
     const spentOrders = ownOrders.filter(order => order.status !== 'CANCELADO');
@@ -105,5 +116,12 @@ export async function listCustomers(): Promise<Customer[]> {
       totalOrders: ownOrders.length,
       totalSpent: spentOrders.reduce((sum, order) => sum + order.total, 0),
     };
+  });
+}
+
+export async function updateCustomer(id: string, changes: { firstName?: string; lastName?: string; phone?: string; isActive?: boolean }): Promise<void> {
+  await apiFetch(`/customers/${id}/`, {
+    method: 'PATCH',
+    body: JSON.stringify({ first_name: changes.firstName, last_name: changes.lastName, phone: changes.phone, is_active: changes.isActive }),
   });
 }

@@ -1,3 +1,4 @@
+import { localDate } from '../../utils/date';
 import { useEffect, useRef, useState } from 'react';
 import * as accounting from '../../services/accounting.service';
 import { ApiError } from '../../services/http';
@@ -9,10 +10,10 @@ import { MONTHLY_ZERO_RATE_LIMIT, UVT, UVT_YEAR } from '../../utils/retention';
 const SIGNATURE_KEY = 'surtiweb_accounting_signature';
 const ACCOUNT_TYPES = ['Ahorros', 'Corriente', 'Nequi / Daviplata'];
 
-const inputClass = 'w-full border border-gray-200 rounded-lg text-sm px-2.5 py-1.5 outline-none focus:border-[#1976E8] bg-white';
+const inputClass = 'w-full border border-gray-200 rounded-lg text-sm px-2.5 py-1.5 outline-none focus:border-[#0F2A5F] bg-white';
 const labelClass = 'text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-0.5';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDate();
 
 type Form = Omit<accounting.NewPaymentAccount, 'amount' | 'noWithholdingLetter' | 'monthlyValue'> & { amount: string; monthlyValue: string };
 
@@ -60,14 +61,14 @@ function resizeSignature(file: File): Promise<string> {
 
 function Section({ step, title, hint, children }: { step: number; title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="bg-white border border-gray-100 rounded-xl shadow-sm p-4">
+    <section className="admin-card p-4">
       <div className="flex items-center gap-2.5 mb-3">
-        <span className="w-5 h-5 rounded-full bg-[#0B2D6B] text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0">{step}</span>
-        <h2 className="font-bold text-[#0B2D6B] leading-tight text-sm" style={{ fontFamily: 'Outfit, sans-serif' }}>
+        <span className="w-5 h-5 rounded-full bg-[#0F2A5F] text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0">{step}</span>
+        <h2 className="font-bold text-[#0F2A5F] leading-tight text-sm">
           {title}{hint && <span className="ml-2 text-[11px] font-normal text-gray-400" style={{ fontFamily: 'inherit' }}>{hint}</span>}
         </h2>
       </div>
-      <div className="grid grid-cols-12 gap-x-3 gap-y-2.5">{children}</div>
+      <div className="grid grid-cols-12 gap-x-3 gap-y-2.5 max-sm:[&>*]:col-span-12">{children}</div>
     </section>
   );
 }
@@ -119,16 +120,16 @@ function PdfViewer({ account, title, onClose }: { account: accounting.PaymentAcc
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl h-[92vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl h-[92vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-4 px-5 py-3 border-b border-gray-100">
-          <h2 className="font-bold text-[#0B2D6B]" style={{ fontFamily: 'Outfit, sans-serif' }}>{title}</h2>
+          <h2 className="font-bold text-[#0F2A5F]">{title}</h2>
           <div className="flex items-center gap-4 text-sm">
             <label className={`flex items-center gap-1.5 ${hasSignature ? 'cursor-pointer text-gray-700' : 'text-gray-300'}`} title={hasSignature ? '' : 'Esta cuenta no tiene firma guardada'}>
-              <input type="checkbox" disabled={!hasSignature} checked={withSignature} onChange={e => setWithSignature(e.target.checked)} className="accent-[#1976E8]" />
+              <input type="checkbox" disabled={!hasSignature} checked={withSignature} onChange={e => setWithSignature(e.target.checked)} className="accent-[#0F2A5F]" />
               Con firma
             </label>
-            <button onClick={() => downloadPaymentAccountPdf(account, { signature: withSignature })} className="font-semibold text-[#1976E8] hover:underline">Descargar PDF</button>
-            <button onClick={downloadWord} disabled={busy} className="font-semibold text-[#1976E8] hover:underline disabled:opacity-50">{busy ? 'Generando…' : 'Descargar Word'}</button>
+            <button onClick={() => downloadPaymentAccountPdf(account, { signature: withSignature })} className="font-semibold text-[#0F2A5F] hover:underline">Descargar PDF</button>
+            <button onClick={downloadWord} disabled={busy} className="font-semibold text-[#0F2A5F] hover:underline disabled:opacity-50">{busy ? 'Generando…' : 'Descargar Word'}</button>
             <button onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700" aria-label="Cerrar">×</button>
           </div>
         </div>
@@ -232,9 +233,9 @@ function SignaturePad({ onSave, onClose }: { onSave: (dataUrl: string) => void; 
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl p-5" onClick={e => e.stopPropagation()}>
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-xl p-5" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-bold text-[#0B2D6B]" style={{ fontFamily: 'Outfit, sans-serif' }}>Dibuja tu firma</h2>
+          <h2 className="font-bold text-[#0F2A5F]">Dibuja tu firma</h2>
           <button onClick={onClose} className="text-2xl leading-none text-gray-400 hover:text-gray-700" aria-label="Cerrar">×</button>
         </div>
         <div className="relative border border-dashed border-gray-300 rounded-lg bg-gray-50 overflow-hidden">
@@ -247,7 +248,7 @@ function SignaturePad({ onSave, onClose }: { onSave: (dataUrl: string) => void; 
           <button type="button" onClick={clear} disabled={empty} className="text-sm text-gray-500 hover:underline disabled:opacity-40">Borrar</button>
           <div className="flex gap-2">
             <button type="button" onClick={onClose} className="text-sm text-gray-500 px-4 py-2">Cancelar</button>
-            <button type="button" onClick={save} disabled={empty} className="bg-[#1976E8] text-white text-sm font-bold rounded-full px-6 py-2 disabled:opacity-40">Usar esta firma</button>
+            <button type="button" onClick={save} disabled={empty} className="bg-[#0F2A5F] text-white text-sm font-bold rounded-lg px-6 py-2 disabled:opacity-40">Usar esta firma</button>
           </div>
         </div>
       </div>
@@ -267,6 +268,7 @@ export default function PaymentAccounts() {
   const [drawingSignature, setDrawingSignature] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; consecutive: number } | null>(null);
   const [created, setCreated] = useState<accounting.PaymentAccount | null>(null);
   const [viewer, setViewer] = useState<{ title: string; account: accounting.PaymentAccount } | null>(null);
 
@@ -403,12 +405,21 @@ export default function PaymentAccounts() {
     setManualLetter(source.noWithholdingLetter);
     setHolderIsContractor(source.accountHolder === source.contractorName);
     setCreated(null);
+    setEditing(null);
     setDraftNotice(false);
     setTab('new');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Carga una cuenta ya emitida para corregirla sin cambiar su número.
+  const edit = (source: accounting.PaymentAccount) => {
+    duplicate(source);
+    setForm(f => ({ ...f, issueDate: source.issueDate }));
+    setEditing({ id: source.id, consecutive: source.consecutive });
+  };
+
   const resetForm = () => {
+    setEditing(null);
     setForm(emptyForm());
     setManualLetter(null);
     setHolderIsContractor(true);
@@ -441,7 +452,10 @@ export default function PaymentAccounts() {
     setSaving(true);
     setError(null);
     try {
-      const account = await accounting.createPaymentAccount(buildPayload());
+      const account = editing
+        ? await accounting.updatePaymentAccount(editing.id, buildPayload())
+        : await accounting.createPaymentAccount(buildPayload());
+      setEditing(null);
       setCreated(account);
       setForm({ ...emptyForm(), ...pick(form, [...REUSABLE_KEYS]) });
       setManualLetter(null);
@@ -469,19 +483,26 @@ export default function PaymentAccounts() {
   };
 
   return (
-    <div className="p-5 max-w-6xl mx-auto">
-      <div className="flex items-end justify-between mb-5">
+    <div className="mx-auto max-w-7xl p-4 md:p-8">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
         <div>
-          <h1 className="text-xl font-bold text-[#0B2D6B]" style={{ fontFamily: 'Outfit, sans-serif' }}>Cuentas de cobro</h1>
+          <h1>Cuentas de cobro</h1>
           <p className="text-sm text-gray-500 mt-0.5">Genera el documento de cobro para contratistas. Se descarga en PDF al crearla.</p>
         </div>
-        <div className="flex bg-gray-100 rounded-full p-1 text-sm font-semibold">
+        <div className="flex bg-gray-100 rounded-lg p-1 text-sm font-semibold">
           {([['new', 'Nueva cuenta'], ['history', 'Historial']] as const).map(([key, label]) => (
             <button key={key} onClick={() => setTab(key)}
-              className={`px-4 py-1.5 rounded-full transition-colors ${tab === key ? 'bg-white text-[#0B2D6B] shadow-sm' : 'text-gray-500'}`}>{label}</button>
+              className={`px-4 py-1.5 rounded-full transition-colors ${tab === key ? 'bg-white text-[#0F2A5F] shadow-sm' : 'text-gray-500'}`}>{label}</button>
           ))}
         </div>
       </div>
+
+      {editing && tab === 'new' && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 bg-cream px-4 py-3 text-sm">
+          <span>Estás editando la cuenta de cobro No. {pad(editing.consecutive)}. Al guardar se conserva su número.</span>
+          <button type="button" onClick={resetForm} className="font-semibold text-navy underline">Cancelar edición</button>
+        </div>
+      )}
 
       {error && (
         <div className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-2.5 flex justify-between">
@@ -496,24 +517,24 @@ export default function PaymentAccounts() {
       )}
       {created && tab === 'new' && !error && (
         <div className="mb-4 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2.5 flex items-center justify-between gap-3">
-          <span>Cuenta de cobro No. {pad(created.consecutive)} creada y descargada. Los datos del prestador, cliente y pago quedaron listos para la siguiente.</span>
+          <span>Cuenta de cobro No. {pad(created.consecutive)} guardada y descargada. Los datos del prestador, cliente y pago quedaron listos para la siguiente.</span>
           <button onClick={() => openViewer(created, `Cuenta de cobro No. ${pad(created.consecutive)}`)} className="font-semibold underline whitespace-nowrap">Ver documento</button>
         </div>
       )}
 
       {tab === 'new' && (
-        <form onSubmit={submit} className="space-y-3 pb-20">
+        <form onSubmit={submit} className="space-y-3 lg:pb-20">
           {recent.length > 0 && (
-            <div className="flex items-center gap-3 bg-[#EAF2FF] border border-[#1976E8]/20 rounded-xl px-4 py-2">
-              <span className="text-sm text-[#0B2D6B] font-semibold whitespace-nowrap">¿Mismo contratista de antes?</span>
-              <select defaultValue="" onChange={e => reuse(e.target.value)} className="flex-1 border border-gray-200 rounded-lg text-sm px-3 py-1 bg-white">
+            <div className="flex flex-wrap items-center gap-3 bg-[#EEF1F8] border border-[#0F2A5F]/20 rounded-md px-4 py-2">
+              <span className="text-sm text-[#0F2A5F] font-semibold whitespace-nowrap">¿Mismo contratista de antes?</span>
+              <select defaultValue="" onChange={e => reuse(e.target.value)} className="min-w-0 flex-1 basis-56 border border-gray-200 rounded-lg text-sm px-3 py-1 bg-white">
                 <option value="" disabled>Copiar datos de una cuenta anterior…</option>
                 {recent.map(a => <option key={a.id} value={a.id}>No. {pad(a.consecutive)} · {a.contractorName} → {a.clientName || 'sin cliente'}</option>)}
               </select>
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3 items-start">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start">
             <Section step={1} title="Prestador (contratista)" hint="Quien realiza el trabajo y cobra">
               <Field label="Nombre completo" span={8} required><input required list="known-contractors" value={form.contractorName} onChange={onContractorName} className={inputClass} />
                 <datalist id="known-contractors">{[...new Set(recent.map(a => a.contractorName))].map(name => <option key={name} value={name} />)}</datalist></Field>
@@ -544,7 +565,7 @@ export default function PaymentAccounts() {
                 placeholder="Prestación de servicios conforme al contrato… para el desarrollo de…" />
             </Field>
             <Field label="Periodo — desde" span={3} action={
-              <span className="text-[10px] text-[#1976E8] font-semibold whitespace-nowrap">
+              <span className="text-[10px] text-[#0F2A5F] font-semibold whitespace-nowrap">
                 <button type="button" onClick={() => setPeriod(0)} className="hover:underline">Este mes</button>
                 {' · '}
                 <button type="button" onClick={() => setPeriod(1)} className="hover:underline">Mes anterior</button>
@@ -557,7 +578,7 @@ export default function PaymentAccounts() {
             <Field label="Fecha de requisición" span={3}><input type="date" value={form.requisitionDate} onChange={set('requisitionDate')} className={inputClass} /></Field>
           </Section>
 
-          <div className="grid grid-cols-2 gap-3 items-start">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 items-start">
             <Section step={4} title="Valor y retención">
               <Field label="Valor total (COP)" span={8} required>
                 <input required inputMode="numeric" value={amount ? amount.toLocaleString('es-CO') : ''} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
@@ -565,9 +586,9 @@ export default function PaymentAccounts() {
                 {amount > 0 && <p className="text-[11px] text-gray-400 mt-1 uppercase leading-tight">{pesosToWords(amount)}</p>}
               </Field>
               <Field label="IVA" span={4}>{text('vatNote')}</Field>
-              <div className={`col-span-12 rounded-xl border p-3 ${withLetter ? 'border-[#1976E8]/40 bg-[#EAF2FF]' : 'border-gray-200 bg-gray-50'}`}>
+              <div className={`col-span-12 rounded-md border p-3 ${withLetter ? 'border-[#0F2A5F]/40 bg-[#EEF1F8]' : 'border-gray-200 bg-gray-50'}`}>
                 <label className="flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={withLetter} onChange={e => setManualLetter(e.target.checked)} className="mt-1 accent-[#1976E8]" />
+                  <input type="checkbox" checked={withLetter} onChange={e => setManualLetter(e.target.checked)} className="mt-1 accent-[#0F2A5F]" />
                   <span>
                     <span className="text-sm font-semibold text-gray-800 block">Incluir certificado bajo juramento para no practicar retención</span>
                     <span className="text-xs text-gray-500 block mt-0.5">
@@ -578,14 +599,14 @@ export default function PaymentAccounts() {
                           : `El valor mensual supera 95 UVT (${formatCOP(MONTHLY_ZERO_RATE_LIMIT)}): según la tabla del art. 383 E.T. sí aplica retención. Solo incluye el certificado si, depurados los aportes a salud y pensión, la base queda dentro del primer rango.`}
                     </span>
                     {manualLetter !== null && manualLetter !== withinZeroRate && baseValue > 0 && (
-                      <button type="button" onClick={() => setManualLetter(null)} className="text-xs text-[#1976E8] hover:underline mt-1">
+                      <button type="button" onClick={() => setManualLetter(null)} className="text-xs text-[#0F2A5F] hover:underline mt-1">
                         Volver a la sugerencia ({withinZeroRate ? 'con certificado' : 'sin certificado'})
                       </button>
                     )}
                   </span>
                 </label>
                 {withLetter && (
-                  <div className="grid grid-cols-12 gap-x-3 gap-y-2.5 mt-3 pt-3 border-t border-[#1976E8]/20">
+                  <div className="grid grid-cols-12 gap-x-3 gap-y-2.5 mt-3 pt-3 border-t border-[#0F2A5F]/20">
                     <Field label="Objeto del contrato" span={7} required>{text('contractObject', { required: true, placeholder: 'desarrollo web y móvil' })}</Field>
                     <Field label="Valor mensual del contrato" span={5}>
                       <input inputMode="numeric" value={monthlyValue ? monthlyValue.toLocaleString('es-CO') : ''} onChange={e => setForm(f => ({ ...f, monthlyValue: e.target.value }))}
@@ -607,7 +628,7 @@ export default function PaymentAccounts() {
                 <Field label="Número de cuenta" span={6}>{text('accountNumber', { inputMode: 'numeric' })}</Field>
                 <div className="col-span-6 flex items-end pb-2">
                   <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
-                    <input type="checkbox" checked={holderIsContractor} onChange={e => setHolderIsContractor(e.target.checked)} className="accent-[#1976E8]" />
+                    <input type="checkbox" checked={holderIsContractor} onChange={e => setHolderIsContractor(e.target.checked)} className="accent-[#0F2A5F]" />
                     El titular es el prestador
                   </label>
                 </div>
@@ -627,10 +648,10 @@ export default function PaymentAccounts() {
                       : <span className="text-xs text-gray-400">Sin firma</span>}
                   </div>
                   <div className="flex flex-col gap-1 text-sm">
-                    <button type="button" onClick={() => setDrawingSignature(true)} className="text-left text-[#1976E8] font-semibold hover:underline">
+                    <button type="button" onClick={() => setDrawingSignature(true)} className="text-left text-[#0F2A5F] font-semibold hover:underline">
                       {form.signature ? 'Dibujar de nuevo' : 'Dibujar firma'}
                     </button>
-                    <label className="text-[#1976E8] font-semibold cursor-pointer hover:underline">
+                    <label className="text-[#0F2A5F] font-semibold cursor-pointer hover:underline">
                       Subir imagen
                       <input type="file" accept="image/png,image/jpeg" className="hidden" onChange={e => onSignature(e.target.files?.[0])} />
                     </label>
@@ -643,7 +664,7 @@ export default function PaymentAccounts() {
                   </div>
                 </div>
                 <label className="col-span-12 flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
-                  <input type="checkbox" checked={withSignature} onChange={e => setWithSignature(e.target.checked)} className="accent-[#1976E8]" />
+                  <input type="checkbox" checked={withSignature} onChange={e => setWithSignature(e.target.checked)} className="accent-[#0F2A5F]" />
                   Poner la firma en el documento
                   <span className="text-[11px] text-gray-400">(si no, queda el espacio en blanco para firmar a mano)</span>
                 </label>
@@ -651,31 +672,31 @@ export default function PaymentAccounts() {
             </div>
           </div>
 
-          <div className="fixed bottom-0 left-56 right-0 bg-white/95 backdrop-blur border-t border-gray-200 px-6 py-3 flex items-center justify-between z-10">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-gray-200 bg-white/95 px-4 py-3 backdrop-blur">
             <div className="flex items-center gap-6 min-w-0">
               <div>
                 <p className="text-[11px] text-gray-400 uppercase tracking-wide">Valor total</p>
-                <p className="text-lg font-bold text-[#0B2D6B] leading-tight" style={{ fontFamily: 'Outfit, sans-serif' }}>{amount ? formatCOP(amount) : '—'}</p>
+                <p className="text-lg font-bold text-[#0F2A5F] leading-tight">{amount ? formatCOP(amount) : '—'}</p>
               </div>
               {missing.length > 0
                 ? <p className="text-xs text-amber-700 truncate">Falta: {missing.join(', ')}</p>
                 : <p className="text-xs text-emerald-700">Listo para crear</p>}
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <button type="button" onClick={resetForm} className="text-sm text-gray-500 hover:underline">Limpiar</button>
               <button type="button" onClick={previewDraft}
-                className="border border-[#1976E8] text-[#1976E8] font-bold rounded-full px-6 py-2.5 text-sm hover:bg-[#EAF2FF] transition-colors">
+                className="border border-[#0F2A5F] text-[#0F2A5F] font-bold rounded-lg px-6 py-2.5 text-sm hover:bg-[#EEF1F8] transition-colors">
                 Visualizar documento
               </button>
-              <div className="flex bg-gray-100 rounded-full p-0.5 text-xs font-bold" role="group" aria-label="Formato de descarga">
+              <div className="flex bg-gray-100 rounded-lg p-0.5 text-xs font-bold" role="group" aria-label="Formato de descarga">
                 {(['pdf', 'docx'] as const).map(f => (
                   <button key={f} type="button" onClick={() => setFormat(f)}
-                    className={`px-3 py-1.5 rounded-full transition-colors ${format === f ? 'bg-white text-[#0B2D6B] shadow-sm' : 'text-gray-500'}`}>{f === 'pdf' ? 'PDF' : 'Word'}</button>
+                    className={`px-3 py-1.5 rounded-full transition-colors ${format === f ? 'bg-white text-[#0F2A5F] shadow-sm' : 'text-gray-500'}`}>{f === 'pdf' ? 'PDF' : 'Word'}</button>
                 ))}
               </div>
               <button disabled={saving || missing.length > 0}
-                className="bg-[#1976E8] text-white font-bold rounded-full px-7 py-2.5 text-sm hover:bg-[#125fc0] transition-colors disabled:opacity-40">
-                {saving ? 'Generando…' : `Crear y descargar ${format === 'pdf' ? 'PDF' : 'Word'}`}
+                className="bg-[#0F2A5F] text-white font-bold rounded-lg px-7 py-2.5 text-sm hover:bg-[#0A1D45] transition-colors disabled:opacity-40">
+                {saving ? 'Generando…' : `${editing ? 'Guardar cambios' : 'Crear'} y descargar ${format === 'pdf' ? 'PDF' : 'Word'}`}
               </button>
             </div>
           </div>
@@ -684,7 +705,7 @@ export default function PaymentAccounts() {
 
       {tab === 'history' && (
         <div className="space-y-3">
-          <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-4 grid grid-cols-12 gap-3 items-end">
+          <div className="admin-card p-4 grid grid-cols-12 gap-3 items-end max-sm:[&>*]:col-span-12">
             <div className="col-span-4"><label className={labelClass}>Nombre (prestador o cliente)</label>
               <input value={filters.name} onChange={setFilter('name')} placeholder="Buscar por nombre…" className={inputClass} /></div>
             <div className="col-span-2"><label className={labelClass}>No.</label>
@@ -694,12 +715,13 @@ export default function PaymentAccounts() {
             <div className="col-span-2"><label className={labelClass}>Hasta</label>
               <input type="date" value={filters.dateTo} min={filters.dateFrom || undefined} onChange={setFilter('dateTo')} className={inputClass} /></div>
             <div className="col-span-2 pb-2">
-              {hasFilters && <button onClick={() => { setFilters({ name: '', idNumber: '', dateFrom: '', dateTo: '' }); setPage(1); }} className="text-xs text-[#1976E8] font-semibold hover:underline">Limpiar filtros</button>}
+              {hasFilters && <button onClick={() => { setFilters({ name: '', idNumber: '', dateFrom: '', dateTo: '' }); setPage(1); }} className="text-xs text-[#0F2A5F] font-semibold hover:underline">Limpiar filtros</button>}
             </div>
           </div>
 
-          <div className={`bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden transition-opacity ${historyLoading ? 'opacity-60' : ''}`}>
-            <table className="w-full">
+          <div className={`admin-card overflow-hidden transition-opacity ${historyLoading ? 'opacity-60' : ''}`}>
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[820px]">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50">
                   {['No.', 'Prestador', 'Cliente', 'Fecha', 'Valor', 'Certificado', ''].map(h => (
@@ -725,9 +747,10 @@ export default function PaymentAccounts() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-3 text-xs font-semibold whitespace-nowrap">
-                        <button onClick={() => openViewer(a, `Cuenta de cobro No. ${pad(a.consecutive)}`)} className="text-[#1976E8] hover:underline">Ver</button>
+                        <button onClick={() => openViewer(a, `Cuenta de cobro No. ${pad(a.consecutive)}`)} className="text-[#0F2A5F] hover:underline">Ver</button>
                         <button onClick={() => download(a, 'pdf')} className="text-gray-600 hover:underline">PDF</button>
                         <button onClick={() => download(a, 'docx')} className="text-gray-600 hover:underline">Word</button>
+                        <button onClick={() => edit(a)} className="text-gray-600 hover:underline">Editar</button>
                         <button onClick={() => duplicate(a)} className="text-gray-600 hover:underline" title="Crear una nueva cuenta con estos datos">Duplicar</button>
                         <button onClick={() => remove(a)} className="text-red-600 hover:underline">Eliminar</button>
                       </div>
@@ -741,6 +764,7 @@ export default function PaymentAccounts() {
                 )}
               </tbody>
             </table>
+</div>
             <div className="px-4 py-2.5 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
               <span>{history.count} cuenta{history.count !== 1 ? 's' : ''} · página {Math.min(page, history.totalPages)} de {history.totalPages}</span>
               <div className="flex items-center gap-2">

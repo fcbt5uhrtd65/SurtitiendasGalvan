@@ -70,7 +70,7 @@ export default function PaymentMethods() {
         <button onClick={() => navigate('/account')} className="w-8 h-8 border border-gray-200 flex items-center justify-center text-gray-500 hover:border-gray-400 transition-colors">
           <ArrowLeft size={16} />
         </button>
-        <h1 className="text-2xl font-bold text-gray-900" style={{ fontFamily: 'Outfit, sans-serif' }}>Métodos de pago</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Métodos de pago</h1>
       </div>
 
       <div className="mb-6 text-xs text-gray-500 bg-gray-50 border border-gray-100 px-3 py-2.5">
@@ -126,14 +126,14 @@ export default function PaymentMethods() {
               Cancelar
             </button>
             <button onClick={addMethod} disabled={form.lastFour.length !== 4 || !form.holder}
-              className="px-5 py-2 text-sm bg-[#C84B11] text-white font-semibold hover:bg-[#a83a0d] transition-colors disabled:opacity-40">
+              className="px-5 py-2 text-sm bg-[#0F2A5F] text-white font-semibold hover:bg-[#0A1D45] transition-colors disabled:opacity-40">
               Guardar método
             </button>
           </div>
         </div>
       ) : (
         <button onClick={() => setShowForm(true)}
-          className="mt-4 flex items-center gap-2 text-sm font-semibold text-[#C84B11] hover:underline">
+          className="mt-4 flex items-center gap-2 text-sm font-semibold text-[#0F2A5F] hover:underline">
           <Plus size={14} /> Agregar método de pago
         </button>
       )}

@@ -24,7 +24,7 @@ export default function Register() {
     const errs: Record<string, string> = {};
     if (!form.name.trim()) errs.name = 'El nombre es obligatorio';
     if (!form.email.includes('@')) errs.email = 'Ingresa un correo válido';
-    if (form.password.length < 6) errs.password = 'Mínimo 6 caracteres';
+    if (form.password.length < 8) errs.password = 'Mínimo 8 caracteres';
     if (form.password !== form.confirm) errs.confirm = 'Las contraseñas no coinciden';
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
@@ -46,7 +46,7 @@ export default function Register() {
   };
 
   const strength = form.password.length === 0 ? 0
-    : form.password.length < 6 ? 1
+    : form.password.length < 8 ? 1
     : form.password.length < 10 ? 2
     : 3;
   const strengthLabel = ['', 'Débil', 'Aceptable', 'Segura'];
@@ -63,7 +63,7 @@ export default function Register() {
           </svg>
           Volver a la tienda
         </button>
-        <h1 className="text-2xl font-bold text-[#0B2D6B]" style={{ fontFamily: 'Outfit, sans-serif' }}>Crear cuenta</h1>
+        <h1 className="text-2xl font-bold text-[#16203A]">Crear cuenta</h1>
         <p className="text-sm text-gray-500 mt-1">Regístrate para comprar en Surtitiendas Galván</p>
       </div>
 
@@ -109,7 +109,7 @@ export default function Register() {
             <div className="relative">
               <input
                 type={showPass ? 'text' : 'password'} value={form.password} onChange={e => set('password', e.target.value)}
-                placeholder="Mínimo 6 caracteres" autoComplete="new-password"
+                placeholder="Mínimo 8 caracteres" autoComplete="new-password"
                 className={`${input(!!fieldErrors.password)} pr-10`}
               />
               <button type="button" onClick={() => setShowPass(s => !s)}
@@ -167,7 +167,7 @@ export default function Register() {
 
         <button
           type="submit" disabled={loading}
-          className="w-full bg-[#1976E8] text-white font-bold rounded-full py-3 text-sm hover:bg-[#125fc0] transition-colors disabled:opacity-50 mt-2"
+          className="w-full bg-[#0F2A5F] text-white font-bold rounded-full py-3 text-sm hover:bg-[#0A1D45] transition-colors disabled:opacity-50 mt-2"
         >
           {loading ? 'Creando cuenta...' : 'Crear cuenta gratis'}
         </button>
@@ -180,7 +180,7 @@ export default function Register() {
 
       <p className="text-center text-sm text-gray-500 mt-6">
         ¿Ya tienes cuenta?{' '}
-        <Link to="/login" className="text-[#1976E8] font-semibold hover:underline">
+        <Link to="/login" className="text-[#0F2A5F] font-semibold hover:underline">
           Inicia sesión
         </Link>
       </p>
@@ -191,7 +191,7 @@ export default function Register() {
 
 function input(hasError: boolean) {
   return `w-full border rounded-lg px-4 py-3 text-sm outline-none transition-colors placeholder-gray-300 ${
-    hasError ? 'border-red-300 focus:border-red-500 bg-red-50' : 'border-gray-200 focus:border-[#1976E8]'
+    hasError ? 'border-red-300 focus:border-red-500 bg-red-50' : 'border-gray-200 focus:border-[#0F2A5F]'
   }`;
 }
 

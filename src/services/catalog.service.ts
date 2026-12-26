@@ -1,10 +1,5 @@
 import type { Category, Product } from '../data/products';
-import { apiFetch } from './http';
-
-interface Paginated<T> {
-  count: number;
-  results: T[];
-}
+import { apiFetch, apiFetchAll } from './http';
 
 interface CategoryDTO {
   id: string;
@@ -29,6 +24,8 @@ interface ProductListDTO {
   original_price: string | null;
   is_on_sale: boolean;
   discount_percent: number;
+  is_active?: boolean;
+  sku?: string;
 }
 
 interface ProductDetailDTO extends ProductListDTO {
@@ -66,6 +63,8 @@ function adaptListProduct(dto: ProductListDTO): Product {
     description: '',
     features: [],
     stock: dto.stock,
+    isActive: dto.is_active ?? true,
+    sku: dto.sku ?? '',
   };
 }
 
@@ -89,6 +88,8 @@ function adaptDetailProduct(dto: ProductDetailDTO): Product {
     isNew: dto.is_new,
     isBestSeller: dto.is_best_seller,
     description: dto.description,
+    isActive: dto.is_active ?? true,
+    sku: dto.sku ?? '',
     features: dto.features,
     stock: dto.stock,
     variants: dto.variants.map(variant => ({
@@ -109,18 +110,19 @@ async function resolveCategoryUuid(slug: string): Promise<string> {
 }
 
 export async function listCategories(): Promise<Category[]> {
-  const data = await apiFetch<Paginated<CategoryDTO>>('/catalog/categories/?page_size=100', { auth: false });
-  categoriesCache = data.results.map(adaptCategory);
+  const data = await apiFetchAll<CategoryDTO>('/catalog/categories/', { auth: false });
+  categoriesCache = data.map(adaptCategory);
   return categoriesCache;
 }
 
-export async function listProducts(): Promise<Product[]> {
-  const data = await apiFetch<Paginated<ProductListDTO>>('/catalog/products/?page_size=100', { auth: false });
-  return data.results.map(adaptListProduct);
+/** `asStaff` incluye los productos inactivos (requiere sesión de la tienda). */
+export async function listProducts(asStaff = false): Promise<Product[]> {
+  const data = await apiFetchAll<ProductListDTO>('/catalog/products/', { auth: asStaff });
+  return data.map(adaptListProduct);
 }
 
-export async function getProduct(id: string): Promise<Product> {
-  const dto = await apiFetch<ProductDetailDTO>(`/catalog/products/${id}/`, { auth: false });
+export async function getProduct(id: string, asStaff = false): Promise<Product> {
+  const dto = await apiFetch<ProductDetailDTO>(`/catalog/products/${id}/`, { auth: asStaff });
   return adaptDetailProduct(dto);
 }
 
@@ -139,6 +141,7 @@ export async function createProduct(data: Omit<Product, 'id' | 'variantId'>): Pr
       price: data.price,
       original_price: data.originalPrice ?? null,
       stock: data.stock,
+      is_active: data.isActive ?? true,
       image: data.image,
     }),
   });
@@ -154,8 +157,10 @@ export async function updateProduct(id: string, changes: Partial<Product>): Prom
   if (changes.isNew !== undefined) payload.is_new = changes.isNew;
   if (changes.isBestSeller !== undefined) payload.is_best_seller = changes.isBestSeller;
   if (changes.price !== undefined) payload.price = changes.price;
-  if (changes.originalPrice !== undefined) payload.original_price = changes.originalPrice ?? null;
+  if ('originalPrice' in changes) payload.original_price = changes.originalPrice ?? null;
   if (changes.stock !== undefined) payload.stock = changes.stock;
+  if (changes.isActive !== undefined) payload.is_active = changes.isActive;
+  if (changes.image) payload.image = changes.image;
   if (changes.categoryId !== undefined) payload.category = await resolveCategoryUuid(changes.categoryId);
 
   const dto = await apiFetch<ProductDetailDTO>(`/catalog/products/${id}/`, {
@@ -167,4 +172,36 @@ export async function updateProduct(id: string, changes: Partial<Product>): Prom
 
 export async function deleteProduct(id: string): Promise<void> {
   await apiFetch<void>(`/catalog/products/${id}/`, { method: 'DELETE' });
+}
+
+export type PromotionKind = 'percent' | 'amount' | 'price';
+export interface PromotionRequest {
+  scope: 'product' | 'category';
+  /** id del producto o identificador (slug) de la categoría */
+  target: string;
+  action: 'apply' | 'remove';
+  kind?: PromotionKind;
+  value?: number;
+}
+
+export async function savePromotion(request: PromotionRequest): Promise<{ updated: number; skipped: number }> {
+  return apiFetch('/catalog/promotions/', { method: 'POST', body: JSON.stringify(request) });
+}
+
+export async function uploadImage(file: File): Promise<string> {
+  const body = new FormData();
+  body.append('file', file);
+  const data = await apiFetch<{ url: string }>('/catalog/images/', { method: 'POST', body });
+  return data.url;
+}
+
+export async function saveCategory(id: string | null, name: string): Promise<void> {
+  await apiFetch(id ? `/catalog/categories/${id}/` : '/catalog/categories/', {
+    method: id ? 'PATCH' : 'POST',
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+  await apiFetch<void>(`/catalog/categories/${id}/`, { method: 'DELETE' });
 }

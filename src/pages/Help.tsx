@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { formatPrice, FREE_SHIPPING_THRESHOLD } from '../data/products';
+import { formatPrice } from '../data/products';
+import { useShippingInfo } from '../hooks/useShipping';
 import { ArrowLeft, ChevronDown, HelpCircle } from '../components/Icons';
 
 const FAQ = [
   {
     question: '¿Cuánto tarda el envío?',
-    answer: 'Los envíos a domicilio llegan entre 2 y 3 días hábiles en ciudades principales. Recoger en tienda está listo en 2 horas hábiles.',
+    answer: 'Depende de tu ciudad. En el carrito eliges departamento y ciudad y ves el costo y los días antes de pagar.',
   },
   {
     question: '¿Cómo hago una devolución?',
@@ -17,12 +18,12 @@ const FAQ = [
     answer: 'Tarjeta de crédito/débito, transferencia electrónica (Nequi, Daviplata, PSE) y pago contra entrega.',
   },
   {
-    question: '¿Cómo uso un cupón de descuento?',
-    answer: 'Ingresa el código en el campo de cupón dentro de tu carrito, antes de ir al checkout.',
+    question: '¿Hay descuento por comprar seguido?',
+    answer: 'No necesitas cupones: en tu compra número 10 el descuento de fidelidad del 10 % se aplica solo.',
   },
   {
     question: '¿Cómo cambio mi contraseña?',
-    answer: 'Por ahora este cambio no está disponible desde el panel de cuenta — escríbenos por soporte y te ayudamos.',
+    answer: 'Entra a Mi cuenta, abre “Mi perfil y contraseña” y escribe la nueva. Si la olvidaste, usa “¿Olvidaste tu contraseña?” en el ingreso.',
   },
 ];
 
@@ -35,6 +36,8 @@ const SECTIONS = [
 ];
 
 export default function Help() {
+  const shippingInfo = useShippingInfo();
+  const general = shippingInfo?.zones.find(z => !z.department && z.isActive);
   const navigate = useNavigate();
   const location = useLocation();
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -51,7 +54,7 @@ export default function Help() {
         <button onClick={() => navigate('/account')} className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-500 hover:border-gray-400 transition-colors">
           <ArrowLeft size={16} />
         </button>
-        <h1 className="text-2xl font-bold text-[#0B2D6B]" style={{ fontFamily: 'Outfit, sans-serif' }}>Ayuda y soporte</h1>
+        <h1 className="text-2xl font-bold text-[#16203A]">Ayuda y soporte</h1>
       </div>
 
       <div className="lg:grid lg:grid-cols-[220px_1fr] lg:gap-12 lg:items-start">
@@ -61,7 +64,7 @@ export default function Help() {
             <a
               key={s.id}
               href={`#${s.id}`}
-              className="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-600 hover:bg-[#EAF2FF] hover:text-[#1976E8] transition-colors"
+              className="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-600 hover:bg-[#EEF1F8] hover:text-[#0F2A5F] transition-colors"
             >
               {s.label}
             </a>
@@ -75,27 +78,27 @@ export default function Help() {
               <a
                 key={s.id}
                 href={`#${s.id}`}
-                className="text-xs font-semibold text-[#1976E8] bg-[#EAF2FF] hover:bg-[#dbe9fd] px-3 py-1.5 rounded-full transition-colors"
+                className="text-xs font-semibold text-[#0F2A5F] bg-[#EEF1F8] hover:bg-[#E0E6F3] px-3 py-1.5 rounded-full transition-colors"
               >
                 {s.label}
               </a>
             ))}
           </div>
 
-          <div className="rounded-2xl border border-gray-100 bg-[#EAF2FF]/40 p-5 mb-10 flex items-start gap-4">
-            <span className="text-[#1976E8] mt-0.5"><HelpCircle size={20} /></span>
+          <div className="rounded-2xl border border-gray-100 bg-[#EEF1F8]/40 p-5 mb-10 flex items-start gap-4">
+            <span className="text-[#0F2A5F] mt-0.5"><HelpCircle size={20} /></span>
             <div>
               <p className="text-sm font-semibold text-gray-900">¿Necesitas hablar con alguien?</p>
               <p className="text-sm text-gray-500 mt-1">
                 Escríbenos a <span className="font-semibold text-gray-700">soporte@surtitiendasgalvan.co</span> o llámanos al{' '}
-                <span className="font-semibold text-gray-700">01 8000 123 456</span>, de lunes a sábado, 8 am – 6 pm.
+                <span className="font-semibold text-gray-700">304 637 7598</span>, de lunes a sábado, 8 am – 6 pm.
               </p>
             </div>
           </div>
 
           {/* FAQ */}
           <section id="faq" className="scroll-mt-6 mb-10">
-        <h2 className="text-sm font-bold text-[#0B2D6B] uppercase tracking-widest mb-3">Preguntas frecuentes</h2>
+        <h2 className="text-sm font-bold text-[#16203A] uppercase tracking-widest mb-3">Preguntas frecuentes</h2>
         <div className="rounded-2xl border border-gray-100 divide-y divide-gray-100 overflow-hidden">
           {FAQ.map((item, i) => (
             <div key={item.question}>
@@ -118,18 +121,18 @@ export default function Help() {
 
       {/* Envíos y entregas */}
       <section id="envios" className="scroll-mt-6 mb-10">
-        <h2 className="text-sm font-bold text-[#0B2D6B] uppercase tracking-widest mb-3">Envíos y entregas</h2>
+        <h2 className="text-sm font-bold text-[#16203A] uppercase tracking-widest mb-3">Envíos y entregas</h2>
         <div className="rounded-2xl border border-gray-100 p-5 space-y-2.5 text-sm text-gray-600 leading-relaxed">
-          <p>Hacemos envíos a todo Colombia. En ciudades principales, tu pedido llega entre 2 y 3 días hábiles; al resto del país, entre 3 y 5 días hábiles.</p>
-          <p>Envío gratis en compras mayores a <span className="font-semibold text-gray-800">{formatPrice(FREE_SHIPPING_THRESHOLD)}</span>. Por debajo de ese monto se cobra un costo fijo de envío al finalizar la compra.</p>
-          <p>También puedes elegir <span className="font-semibold text-gray-800">recoger en tienda</span>: tu pedido queda listo en 2 horas hábiles, sin costo adicional.</p>
+          <p>El costo y el tiempo de entrega dependen de tu ciudad. Los ves en el carrito y al finalizar la compra, antes de confirmar.</p>
+          {general?.freeFrom && <p>Con la tarifa general, el envío es gratis en compras desde <span className="font-semibold text-gray-800">{formatPrice(general.freeFrom)}</span>. Algunas ciudades tienen condiciones distintas.</p>}
+          {shippingInfo?.pickupEnabled && <p>También puedes elegir <span className="font-semibold text-gray-800">recoger en tienda</span> sin costo. {shippingInfo.pickupNote}.</p>}
           <p>Puedes seguir el estado de tu pedido desde <span className="font-semibold text-gray-800">Mi cuenta → Mis pedidos</span>.</p>
         </div>
       </section>
 
       {/* Devoluciones */}
       <section id="devoluciones" className="scroll-mt-6 mb-10">
-        <h2 className="text-sm font-bold text-[#0B2D6B] uppercase tracking-widest mb-3">Devoluciones</h2>
+        <h2 className="text-sm font-bold text-[#16203A] uppercase tracking-widest mb-3">Devoluciones</h2>
         <div className="rounded-2xl border border-gray-100 p-5 space-y-2.5 text-sm text-gray-600 leading-relaxed">
           <p>Tienes hasta <span className="font-semibold text-gray-800">30 días</span> desde la entrega para devolver un producto sin usar y en su empaque original.</p>
           <p>Para iniciar una devolución, escríbenos con el número de tu pedido y coordinamos la recogida o el cambio. El reembolso se procesa una vez confirmamos el estado del producto.</p>
@@ -139,7 +142,7 @@ export default function Help() {
 
       {/* Política de privacidad */}
       <section id="privacidad" className="scroll-mt-6 mb-10">
-        <h2 className="text-sm font-bold text-[#0B2D6B] uppercase tracking-widest mb-3">Política de privacidad</h2>
+        <h2 className="text-sm font-bold text-[#16203A] uppercase tracking-widest mb-3">Política de privacidad</h2>
         <div className="rounded-2xl border border-gray-100 p-5 space-y-2.5 text-sm text-gray-600 leading-relaxed">
           <p>Recogemos solo los datos necesarios para atenderte: nombre, correo, teléfono y dirección de envío.</p>
           <p>Los usamos para procesar tus pedidos, contactarte sobre tu compra y mejorar nuestro servicio — nunca los vendemos ni los compartimos con terceros, salvo con la transportadora y la pasarela de pago, lo estrictamente necesario para completar tu compra.</p>
@@ -149,7 +152,7 @@ export default function Help() {
 
       {/* Términos y condiciones */}
       <section id="terminos" className="scroll-mt-6">
-        <h2 className="text-sm font-bold text-[#0B2D6B] uppercase tracking-widest mb-3">Términos y condiciones</h2>
+        <h2 className="text-sm font-bold text-[#16203A] uppercase tracking-widest mb-3">Términos y condiciones</h2>
         <div className="rounded-2xl border border-gray-100 p-5 space-y-2.5 text-sm text-gray-600 leading-relaxed">
           <p>Al comprar en Surtitiendas Galván aceptas estos términos. Los precios están expresados en pesos colombianos (COP) e incluyen los impuestos aplicables.</p>
           <p>Nos reservamos el derecho de cancelar un pedido por error de precio, falta de stock o indicios de fraude, notificándote y reembolsando cualquier pago realizado.</p>

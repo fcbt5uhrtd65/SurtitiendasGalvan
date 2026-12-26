@@ -19,7 +19,9 @@ class AddItemToCartUseCase:
     def execute(self, customer, data: AddCartItemInput) -> Cart:
         cart, _ = Cart.objects.get_or_create(customer=customer)
         try:
-            variant = ProductVariant.objects.select_related('product').get(id=data.variant_id)
+            variant = ProductVariant.objects.select_related('product').get(
+                id=data.variant_id, product__is_active=True, product__deleted_at__isnull=True,
+            )
         except ProductVariant.DoesNotExist as exc:
             raise EntityNotFoundError('El producto seleccionado no existe.') from exc
 

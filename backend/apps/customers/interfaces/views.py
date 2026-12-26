@@ -1,9 +1,14 @@
 from rest_framework.decorators import action
+from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.customers.application.dtos import UpdateCustomerInput
-from apps.customers.application.use_cases import DeactivateCustomerUseCase, UpdateCustomerUseCase
+from apps.customers.application.use_cases import (
+    DeactivateCustomerUseCase,
+    UpdateCustomerUseCase,
+    create_customer_profile_for_user,
+)
 from apps.customers.infrastructure.models import Customer, CustomerAddress
 from apps.customers.infrastructure.serializers import CustomerAddressSerializer, CustomerSerializer
 from apps.customers.interfaces.filters import CustomerFilter
@@ -18,6 +23,18 @@ class CustomerViewSet(SoftDeleteModelViewSet):
     serializer_class = CustomerSerializer
     filterset_class = CustomerFilter
 
+    def get_queryset(self):
+        # El personal (empleados, contabilidad, administradores) no es cliente.
+        return super().get_queryset().filter(user__role__name='CLIENTE')
+
+    def create(self, request, *args, **kwargs):
+        # Los clientes se crean al registrarse en la tienda.
+        raise MethodNotAllowed('POST')
+
+    def perform_destroy(self, instance):
+        # "Eliminar" un cliente cierra su acceso pero conserva sus pedidos.
+        DeactivateCustomerUseCase().execute(str(instance.id))
+
     def get_permissions(self):
         if self.action == 'me':
             return [IsAuthenticated()]
@@ -27,7 +44,7 @@ class CustomerViewSet(SoftDeleteModelViewSet):
 
     @action(detail=False, methods=['get', 'patch'])
     def me(self, request):
-        customer = request.user.customer_profile
+        customer = create_customer_profile_for_user(request.user)
         if request.method == 'PATCH':
             payload = {key: request.data[key] for key in UPDATABLE_FIELDS if key in request.data}
             customer = UpdateCustomerUseCase().execute(str(customer.id), UpdateCustomerInput(**payload))
@@ -44,11 +61,11 @@ class CustomerAddressViewSet(SoftDeleteModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return CustomerAddress.objects.filter(customer=self.request.user.customer_profile)
+        return CustomerAddress.objects.filter(customer=create_customer_profile_for_user(self.request.user))
 
     def perform_create(self, serializer):
         self._enforce_single_default(serializer.validated_data.get('is_default'))
-        serializer.save(customer=self.request.user.customer_profile)
+        serializer.save(customer=create_customer_profile_for_user(self.request.user))
 
     def perform_update(self, serializer):
         self._enforce_single_default(serializer.validated_data.get('is_default'), exclude_id=serializer.instance.id)
@@ -57,7 +74,7 @@ class CustomerAddressViewSet(SoftDeleteModelViewSet):
     def _enforce_single_default(self, is_default, exclude_id=None):
         if not is_default:
             return
-        queryset = CustomerAddress.objects.filter(customer=self.request.user.customer_profile, is_default=True)
+        queryset = CustomerAddress.objects.filter(customer=create_customer_profile_for_user(self.request.user), is_default=True)
         if exclude_id:
             queryset = queryset.exclude(id=exclude_id)
         queryset.update(is_default=False)

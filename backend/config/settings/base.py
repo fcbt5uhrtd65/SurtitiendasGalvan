@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     'apps.commerce',
     'apps.inventory',
     'apps.accounting',
+    'apps.hr',
 ]
 
 MIDDLEWARE = [
@@ -111,6 +112,7 @@ REST_FRAMEWORK = {
         'rest_framework.filters.SearchFilter',
         'rest_framework.filters.OrderingFilter',
     ),
+    'DEFAULT_THROTTLE_RATES': {'auth': env('AUTH_THROTTLE_RATE', default='20/min')},
     'EXCEPTION_HANDLER': 'shared.interfaces.exceptions.custom_exception_handler',
 }
 
@@ -136,5 +138,8 @@ CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_ALWAYS_EAGER = env.bool('CELERY_TASK_ALWAYS_EAGER', default=False)
 
 DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='pedidos@surtiweb.local')
+
+# Expedientes, soportes y volantes: nginx no publica esta carpeta.
+PRIVATE_MEDIA_ROOT = env('PRIVATE_MEDIA_ROOT', default=str(BASE_DIR / 'private'))
 
 FRONTEND_URL = env('FRONTEND_URL', default='http://localhost:5173')

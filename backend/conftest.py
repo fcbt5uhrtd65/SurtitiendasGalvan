@@ -6,14 +6,14 @@ import pytest
 @pytest.fixture
 def category(db):
     from apps.catalog.infrastructure.models import Category
-    return Category.objects.create(name='Papelería', slug='papeleria', color='#2563EB')
+    return Category.objects.get_or_create(slug='papeleria', defaults={'name': 'Papelería', 'color': '#2563EB'})[0]
 
 
 @pytest.fixture
 def product_variant(db, category):
     from apps.catalog.infrastructure.models import Price, Product, ProductVariant
     product = Product.objects.create(name='Cuaderno A4', brand='Norma', category=category)
-    variant = ProductVariant.objects.create(product=product, sku='PAP-001', presentation='A4', stock=10)
+    variant = ProductVariant.objects.create(product=product, sku='TEST-001', presentation='A4', stock=10)
     Price.objects.create(variant=variant, amount=Decimal('8500'), is_active=True)
     return variant
 

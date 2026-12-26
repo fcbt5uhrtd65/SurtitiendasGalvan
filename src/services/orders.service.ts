@@ -1,4 +1,4 @@
-import { apiFetch } from './http';
+import { apiFetch, apiFetchAll } from './http';
 
 export const ORDER_STATUS_VALUES = ['PENDIENTE', 'CONFIRMADO', 'EMPACADO', 'ENVIADO', 'ENTREGADO', 'CANCELADO'] as const;
 export type OrderStatus = (typeof ORDER_STATUS_VALUES)[number];
@@ -42,10 +42,14 @@ export interface Order {
   customerId: string;
   customerName: string;
   customerEmail: string;
+  customerPhone: string;
+  createdAt: string;
+  history: { status: OrderStatus; date: string; note: string }[];
   date: string;
   status: OrderStatus;
   items: OrderItem[];
   subtotal: number;
+  shippingCost: number;
   discountAmount: number;
   discountReason: string;
   total: number;
@@ -53,6 +57,7 @@ export interface Order {
   address: string;
   paymentMethod: string;
   deliveryMethod: string;
+  deliveryEstimate: string;
 }
 
 // La compra número 10 (sin contar canceladas) recibe un 10% de descuento único — la lógica real vive en el backend
@@ -71,14 +76,10 @@ export interface CartSyncItem {
 
 export interface CheckoutDetails {
   shippingCity: string;
+  shippingDepartment: string;
   shippingAddress: string;
   paymentMethod: string;
   deliveryMethod: string;
-}
-
-interface Paginated<T> {
-  count: number;
-  results: T[];
 }
 
 interface OrderLineDTO {
@@ -94,12 +95,16 @@ interface OrderDTO {
   customer: string;
   customer_name: string;
   customer_email: string;
+  customer_phone?: string;
+  status_history?: { to_status: OrderStatus; created_at: string; note: string }[];
   status: OrderStatus;
   shipping_city: string;
   shipping_address: string;
   payment_method: string;
   delivery_method: string;
+  delivery_estimate?: string;
   subtotal: string;
+  shipping_cost?: string;
   discount_amount: string;
   discount_reason: string;
   total: string;
@@ -113,7 +118,12 @@ function adaptOrder(dto: OrderDTO): Order {
     customerId: dto.customer,
     customerName: dto.customer_name,
     customerEmail: dto.customer_email,
-    date: dto.created_at.slice(0, 10),
+    customerPhone: dto.customer_phone ?? '',
+    createdAt: dto.created_at,
+    history: (dto.status_history ?? [])
+      .map(h => ({ status: h.to_status, date: h.created_at, note: h.note }))
+      .sort((a, b) => a.date.localeCompare(b.date)),
+    date: new Date(dto.created_at).toLocaleDateString('en-CA'),
     status: dto.status,
     items: dto.lines.map(line => ({
       productId: line.variant,
@@ -122,6 +132,7 @@ function adaptOrder(dto: OrderDTO): Order {
       price: Number(line.unit_price),
     })),
     subtotal: Number(dto.subtotal),
+    shippingCost: Number(dto.shipping_cost ?? 0),
     discountAmount: Number(dto.discount_amount),
     discountReason: dto.discount_reason,
     total: Number(dto.total),
@@ -129,12 +140,13 @@ function adaptOrder(dto: OrderDTO): Order {
     address: dto.shipping_address,
     paymentMethod: dto.payment_method,
     deliveryMethod: dto.delivery_method,
+    deliveryEstimate: dto.delivery_estimate ?? '',
   };
 }
 
 export async function listOrders(): Promise<Order[]> {
-  const data = await apiFetch<Paginated<OrderDTO>>('/orders/?page_size=100');
-  return data.results.map(adaptOrder);
+  const data = await apiFetchAll<OrderDTO>('/orders/');
+  return data.map(adaptOrder);
 }
 
 export async function checkout(items: CartSyncItem[], details: CheckoutDetails): Promise<Order> {
@@ -152,6 +164,7 @@ export async function checkout(items: CartSyncItem[], details: CheckoutDetails):
       shipping_address: details.shippingAddress,
       payment_method: details.paymentMethod,
       delivery_method: details.deliveryMethod,
+      shipping_department: details.shippingDepartment,
     }),
   });
   return adaptOrder(dto);
@@ -163,4 +176,8 @@ export async function changeOrderStatus(id: string, status: OrderStatus): Promis
     body: JSON.stringify({ status }),
   });
   return adaptOrder(dto);
+}
+
+export async function cancelOrder(id: string): Promise<Order> {
+  return adaptOrder(await apiFetch<OrderDTO>(`/orders/${id}/cancel/`, { method: 'POST' }));
 }

@@ -6,7 +6,10 @@ from shared.domain.exceptions import EntityNotFoundError
 
 
 def create_customer_profile_for_user(user) -> Customer:
-    customer, _ = Customer.objects.get_or_create(user=user)
+    # all_objects: un perfil borrado sigue ocupando al usuario y crear otro fallaría.
+    customer, _ = Customer.all_objects.get_or_create(user=user, defaults={'phone': user.phone})
+    if customer.deleted_at:
+        customer.restore()
     return customer
 
 

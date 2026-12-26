@@ -4,10 +4,10 @@ import { ApiError } from '../../services/http';
 import { downloadCredentialsPdf } from '../../utils/pdf';
 
 const DEFAULT_EMAIL = 'contabilidad@surtitiendasgalvan.com';
-const inputClass = 'w-full border border-gray-200 rounded-lg text-sm px-3 py-2 outline-none focus:border-[#1976E8]';
+const inputClass = 'w-full border border-gray-200 rounded-lg text-sm px-3 py-2 outline-none focus:border-[#0F2A5F]';
 const labelClass = 'text-[11px] font-bold text-gray-400 uppercase tracking-widest block mb-1';
 
-type Dialog = { kind: 'create' } | { kind: 'password'; employee: accounting.Employee } | null;
+type Dialog = { kind: 'create' } | { kind: 'password' | 'edit'; employee: accounting.Employee } | null;
 
 const errorMessage = (error: unknown) => (error instanceof ApiError ? error.message : 'No se pudo completar la acción.');
 
@@ -53,14 +53,14 @@ export default function Employees() {
     downloadCredentialsPdf(employee, `${window.location.origin}/admin`);
 
   return (
-    <div className="p-6">
+    <div>
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h1 className="text-xl font-bold text-[#0B2D6B]" style={{ fontFamily: 'Outfit, sans-serif' }}>Empleados</h1>
+          <h1>Accesos contables</h1>
           <p className="text-sm text-gray-500 mt-0.5">Personal interno con acceso al panel · {employees.length} registrados</p>
         </div>
         <button onClick={() => setDialog({ kind: 'create' })}
-          className="bg-[#1976E8] text-white text-sm font-bold rounded-full px-5 py-2.5 hover:bg-[#125fc0] transition-colors">
+          className="bg-[#0F2A5F] text-white text-sm font-bold rounded-lg px-5 py-2.5 hover:bg-[#0A1D45] transition-colors">
           + Nuevo empleado
         </button>
       </div>
@@ -72,8 +72,9 @@ export default function Employees() {
         </div>
       )}
 
-      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
-        <table className="w-full">
+      <div className="admin-card overflow-hidden">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[600px]">
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50">
               {['Empleado', 'Rol', 'Contraseña', 'Creado', 'Acciones'].map(h => (
@@ -89,14 +90,14 @@ export default function Employees() {
                   <p className="text-xs text-gray-400">{e.email}</p>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="text-[11px] font-bold bg-[#EAF2FF] text-[#1976E8] rounded-full px-2.5 py-1 uppercase">Contabilidad</span>
+                  <span className="text-[11px] font-bold bg-[#EEF1F8] text-[#0F2A5F] rounded-full px-2.5 py-1 uppercase">Contabilidad</span>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm text-gray-800 select-all">
                       {revealed.has(e.id) ? (e.password || '—') : '••••••••••'}
                     </span>
-                    <button onClick={() => toggleReveal(e.id)} className="text-xs text-[#1976E8] hover:underline">
+                    <button onClick={() => toggleReveal(e.id)} className="text-xs text-[#0F2A5F] hover:underline">
                       {revealed.has(e.id) ? 'Ocultar' : 'Ver'}
                     </button>
                     {revealed.has(e.id) && e.password && (
@@ -109,7 +110,8 @@ export default function Employees() {
                 <td className="px-4 py-3 text-sm text-gray-500">{e.createdAt}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3 text-xs font-semibold">
-                    <button onClick={() => download(e)} className="text-[#1976E8] hover:underline">Descargar PDF</button>
+                    <button onClick={() => download(e)} className="text-[#0F2A5F] hover:underline">Descargar PDF</button>
+                    <button onClick={() => setDialog({ kind: 'edit', employee: e })} className="text-gray-600 hover:underline">Editar</button>
                     <button onClick={() => setDialog({ kind: 'password', employee: e })} className="text-gray-600 hover:underline">Cambiar contraseña</button>
                     <button onClick={() => remove(e)} className="text-red-600 hover:underline">Eliminar</button>
                   </div>
@@ -125,6 +127,7 @@ export default function Employees() {
             )}
           </tbody>
         </table>
+</div>
       </div>
 
       {dialog?.kind === 'create' && (
@@ -136,6 +139,9 @@ export default function Employees() {
             setRevealed(prev => new Set(prev).add(employee.id));
           }}
         />
+      )}
+      {dialog?.kind === 'edit' && (
+        <EditDialog employee={dialog.employee} onClose={() => setDialog(null)} onSaved={async () => { setDialog(null); await refresh(); }} />
       )}
       {dialog?.kind === 'password' && (
         <PasswordDialog
@@ -155,8 +161,8 @@ export default function Employees() {
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
-        <h2 className="text-lg font-bold text-[#0B2D6B] mb-4" style={{ fontFamily: 'Outfit, sans-serif' }}>{title}</h2>
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
+        <h2 className="text-lg font-bold text-[#0F2A5F] mb-4">{title}</h2>
         {children}
       </div>
     </div>
@@ -198,7 +204,7 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
         {error && <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="text-sm text-gray-500 px-4 py-2">Cancelar</button>
-          <button disabled={saving} className="bg-[#1976E8] text-white text-sm font-bold rounded-full px-5 py-2 disabled:opacity-40">
+          <button disabled={saving} className="bg-[#0F2A5F] text-white text-sm font-bold rounded-lg px-5 py-2 disabled:opacity-40">
             {saving ? 'Creando…' : 'Crear empleado'}
           </button>
         </div>
@@ -235,9 +241,47 @@ function PasswordDialog({ employee, onClose, onChanged }: { employee: accounting
         {error && <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="text-sm text-gray-500 px-4 py-2">Cancelar</button>
-          <button disabled={saving} className="bg-[#1976E8] text-white text-sm font-bold rounded-full px-5 py-2 disabled:opacity-40">
+          <button disabled={saving} className="bg-[#0F2A5F] text-white text-sm font-bold rounded-lg px-5 py-2 disabled:opacity-40">
             {saving ? 'Guardando…' : 'Guardar'}
           </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function EditDialog({ employee, onClose, onSaved }: { employee: accounting.Employee; onClose: () => void; onSaved: () => void }) {
+  const [form, setForm] = useState({ firstName: employee.firstName, lastName: employee.lastName, email: employee.email, phone: employee.phone });
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      await accounting.updateEmployee(employee.id, form);
+      onSaved();
+    } catch (err) {
+      setError(errorMessage(err));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal title="Editar usuario" onClose={onClose}>
+      <form onSubmit={submit} className="space-y-3">
+        {([['firstName', 'Nombre'], ['lastName', 'Apellido'], ['email', 'Correo (usuario)'], ['phone', 'Teléfono']] as const).map(([key, name]) => (
+          <div key={key}>
+            <label className={labelClass}>{name}</label>
+            <input required={key === 'firstName' || key === 'email'} type={key === 'email' ? 'email' : 'text'} value={form[key]}
+              onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} className={inputClass} />
+          </div>
+        ))}
+        {error && <p className="bg-red-50 px-3 py-2 text-xs text-red-600">{error}</p>}
+        <div className="flex justify-end gap-2 pt-2">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-gray-500">Cancelar</button>
+          <button disabled={saving} className="rounded-lg bg-[#0F2A5F] px-5 py-2 text-sm font-bold text-white disabled:opacity-40">{saving ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </form>
     </Modal>

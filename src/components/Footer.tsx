@@ -1,4 +1,6 @@
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
+import logo from '../assets/logo-claro.png';
+import { MapPin } from './Icons';
 import { useStore } from '../context/StoreContext';
 
 const HELP_LINKS = [
@@ -14,85 +16,60 @@ const COMPANY_LINKS = [
   { label: 'Blog', to: '/nosotros#blog' },
   { label: 'Contacto', to: '/nosotros#contacto' },
 ];
-const SOCIALS = ['Facebook', 'Instagram', 'Twitter', 'YouTube'];
+const SOCIALS = ['Instagram', 'Facebook', 'Twitter', 'YouTube'];
+const PAYMENTS = ['Visa', 'Mastercard', 'PSE', 'Nequi', 'Daviplata', 'Efectivo'];
+
+function Column({ title, links }: { title: string; links: { label: string; to: string }[] }) {
+  return (
+    <div>
+      <h4 className="mb-4 text-[11px] font-medium uppercase tracking-[0.2em] text-bone">{title}</h4>
+      <ul className="space-y-2.5">
+        {links.map(link => (
+          <li key={link.to}>
+            <Link to={link.to} className="text-sm hover:text-bone hover:underline">{link.label}</Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export default function Footer() {
-  const navigate = useNavigate();
   const { categories } = useStore();
 
   return (
-    <footer className="bg-[#0B2D6B] text-white/70 mt-20">
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-14 grid grid-cols-2 md:grid-cols-5 gap-10">
-        {/* Brand */}
-        <div className="col-span-2 md:col-span-2">
-          <div className="flex items-center gap-2.5 mb-4">
-            <div className="w-7 h-7 rounded-lg bg-[#1976E8] flex items-center justify-center">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-            </div>
-            <span className="font-bold text-white text-sm" style={{ fontFamily: 'Outfit, sans-serif' }}>Surtitiendas Galván</span>
-          </div>
-          <p className="text-sm leading-relaxed max-w-xs">
-            Tu tienda de confianza en papelería, belleza, libros, pinturas y artículos para el hogar. Calidad y precio justo desde 1998.
+    <footer className="mt-24 bg-navy text-bone/70">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-16 md:grid-cols-5 md:px-6">
+        <div className="col-span-2">
+          <img src={logo} alt="Surtitiendas Galván" className="-ml-1 h-20 w-auto" />
+          <p className="mt-4 max-w-xs text-sm leading-relaxed">
+            Papelería, belleza, libros, pinturas y artículos para el hogar. Desde 1998.
           </p>
-          <div className="flex gap-3 mt-5">
-            {SOCIALS.map(net => (
-              <span key={net} className="text-xs text-white/40 cursor-default">
-                {net}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* La empresa */}
-        <div>
-          <h4 className="text-white font-semibold text-sm mb-4 tracking-wide" style={{ fontFamily: 'Outfit, sans-serif' }}>La empresa</h4>
-          <ul className="space-y-2.5">
-            {COMPANY_LINKS.map(l => (
-              <li key={l.label}>
-                <button onClick={() => navigate(l.to)} className="text-sm hover:text-white transition-colors">{l.label}</button>
-              </li>
-            ))}
+          <address className="mt-4 flex gap-2.5 text-sm not-italic leading-relaxed">
+            <span aria-hidden className="mt-0.5 flex-none text-bone"><MapPin size={16} /></span>
+            <span>
+              Calle 32 # 42D - 11, Barranquilla<br />
+              Tel. <a href="tel:+573046377598" className="hover:text-bone hover:underline">304 637 7598</a><br />
+              NIT 900271306-5
+            </span>
+          </address>
+          <ul className="mt-6 flex max-w-xs flex-wrap justify-between gap-x-3 gap-y-2 border-t border-bone/15 pt-4 text-[11px] uppercase tracking-[0.1em]">
+            {SOCIALS.map(network => <li key={network}>{network}</li>)}
           </ul>
         </div>
-
-        {/* Ayuda */}
-        <div>
-          <h4 className="text-white font-semibold text-sm mb-4 tracking-wide" style={{ fontFamily: 'Outfit, sans-serif' }}>Ayuda</h4>
-          <ul className="space-y-2.5">
-            {HELP_LINKS.map(l => (
-              <li key={l.label}>
-                <button onClick={() => navigate(l.to)} className="text-sm hover:text-white transition-colors">{l.label}</button>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Categorías */}
-        <div>
-          <h4 className="text-white font-semibold text-sm mb-4 tracking-wide" style={{ fontFamily: 'Outfit, sans-serif' }}>Categorías</h4>
-          <ul className="space-y-2.5">
-            {categories.map(cat => (
-              <li key={cat.id}>
-                <button onClick={() => navigate(`/categories/${cat.slug}`)} className="text-sm hover:text-white transition-colors">
-                  {cat.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Column title="Tienda" links={categories.map(c => ({ label: c.name, to: `/categories/${c.slug}` }))} />
+        <Column title="Ayuda" links={HELP_LINKS} />
+        <Column title="La empresa" links={COMPANY_LINKS} />
       </div>
 
-      <div className="border-t border-white/10">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-white/40 text-center">© 2026 Surtitiendas Galván. Todos los derechos reservados.</p>
-          <div className="flex items-center flex-wrap justify-center gap-2">
-            <span className="text-xs text-white/40">Aceptamos:</span>
-            {['Visa', 'Mastercard', 'PSE', 'Nequi', 'Daviplata', 'Efectivo'].map(m => (
-              <span key={m} className="border border-white/20 text-white/50 text-[10px] px-2 py-0.5 rounded-full tracking-wide">
-                {m}
-              </span>
+      <div className="border-t border-bone/15">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-6 pb-24 md:flex-row md:px-6 md:pb-6">
+          <p className="text-xs">© 2026 Surtitiendas Galván</p>
+          <ul aria-label="Medios de pago" className="flex flex-wrap justify-center gap-2">
+            {PAYMENTS.map(method => (
+              <li key={method} className="border border-bone/25 px-2.5 py-1 text-[11px]">{method}</li>
             ))}
-          </div>
+          </ul>
         </div>
       </div>
     </footer>

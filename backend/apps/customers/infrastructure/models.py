@@ -28,6 +28,7 @@ class CustomerAddress(BaseModel):
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name='addresses')
     label = models.CharField(max_length=50, default='Principal')
     city = models.CharField(max_length=100)
+    department = models.CharField(max_length=80, blank=True)
     address_line = models.CharField(max_length=255)
     is_default = models.BooleanField(default=True)
 

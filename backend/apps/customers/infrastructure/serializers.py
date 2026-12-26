@@ -6,13 +6,13 @@ from apps.customers.infrastructure.models import Customer, CustomerAddress
 class CustomerAddressSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomerAddress
-        fields = ['id', 'label', 'city', 'address_line', 'is_default']
+        fields = ['id', 'label', 'department', 'city', 'address_line', 'is_default']
 
 
 class CustomerSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(source='user.email', read_only=True)
-    first_name = serializers.CharField(source='user.first_name', read_only=True)
-    last_name = serializers.CharField(source='user.last_name', read_only=True)
+    first_name = serializers.CharField(source='user.first_name', max_length=150, required=False)
+    last_name = serializers.CharField(source='user.last_name', max_length=150, required=False, allow_blank=True)
     addresses = CustomerAddressSerializer(many=True, read_only=True)
 
     class Meta:
@@ -22,3 +22,20 @@ class CustomerSerializer(serializers.ModelSerializer):
             'document_type', 'document_number', 'is_active', 'addresses', 'created_at',
         ]
         read_only_fields = ['id', 'created_at']
+
+    def update(self, instance, validated_data):
+        user_data = validated_data.pop('user', {})
+        if 'phone' in validated_data:
+            user_data['phone'] = validated_data['phone']
+        if 'is_active' in validated_data:
+            user_data['is_active'] = validated_data['is_active']
+        for field, value in user_data.items():
+            setattr(instance.user, field, value)
+        if user_data:
+            instance.user.save()
+        return super().update(instance, validated_data)
+
+    def to_representation(self, instance):
+        output = super().to_representation(instance)
+        output['phone'] = output['phone'] or instance.user.phone
+        return output

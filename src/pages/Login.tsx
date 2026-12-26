@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router';
 import { useStore } from '../context/StoreContext';
+import { homePathForRole, STAFF_ROLES } from '../context/AdminContext';
 import { ApiError } from '../services/http';
 import { requestPasswordReset } from '../services/auth.service';
 
@@ -18,7 +19,12 @@ export default function Login() {
   const [forgotSent, setForgotSent] = useState(false);
   const [forgotError, setForgotError] = useState('');
 
-  useEffect(() => { if (currentUser) navigate('/account'); }, [currentUser, navigate]);
+  // El personal va a su panel (con recarga, para que el panel lea la sesión); el cliente, a su cuenta.
+  useEffect(() => {
+    if (!currentUser) return;
+    if (STAFF_ROLES.has(currentUser.role)) window.location.replace(homePathForRole(currentUser.role));
+    else navigate('/account', { replace: true });
+  }, [currentUser, navigate]);
   useEffect(() => { clearAuthError(); }, []);
 
   const handleForgotSubmit = async (e: React.FormEvent) => {
@@ -49,7 +55,7 @@ export default function Login() {
             </svg>
             Volver a iniciar sesión
           </button>
-          <h1 className="text-2xl font-bold text-[#0B2D6B]" style={{ fontFamily: 'Outfit, sans-serif' }}>Recuperar contraseña</h1>
+          <h1 className="text-2xl font-bold text-[#16203A]">Recuperar contraseña</h1>
           <p className="text-sm text-gray-500 mt-1">Te enviaremos un enlace a tu correo para restablecerla.</p>
         </div>
 
@@ -67,7 +73,7 @@ export default function Login() {
               <input
                 type="email" value={forgotEmail} onChange={e => setForgotEmail(e.target.value)}
                 placeholder="tu@correo.com" autoComplete="email" required
-                className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm outline-none focus:border-[#1976E8] transition-colors placeholder-gray-300"
+                className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm outline-none focus:border-[#0F2A5F] transition-colors placeholder-gray-300"
               />
             </div>
 
@@ -82,7 +88,7 @@ export default function Login() {
 
             <button
               type="submit" disabled={!forgotEmail || forgotLoading}
-              className="w-full bg-[#1976E8] text-white font-bold rounded-full py-3 text-sm hover:bg-[#125fc0] transition-colors disabled:opacity-50 mt-2"
+              className="w-full bg-[#0F2A5F] text-white font-bold rounded-full py-3 text-sm hover:bg-[#0A1D45] transition-colors disabled:opacity-50 mt-2"
             >
               {forgotLoading ? 'Enviando...' : 'Enviar enlace'}
             </button>
@@ -99,8 +105,7 @@ export default function Login() {
     setNetworkError('');
     try {
       const ok = await login(email, password);
-      if (ok) navigate('/account');
-      else setLoading(false);
+      if (!ok) setLoading(false);
     } catch (error) {
       setNetworkError(error instanceof ApiError ? error.message : 'No se pudo iniciar sesión. Inténtalo de nuevo.');
       setLoading(false);
@@ -112,8 +117,9 @@ export default function Login() {
     : null);
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-    <div className="w-full max-w-sm">
+    <div className="flex min-h-[80vh] items-center justify-center bg-cream px-4 py-10">
+    <div className="w-full max-w-md overflow-hidden rounded-2xl border border-line bg-white">
+    <div className="w-full px-6 py-10 sm:px-10">
       {/* Header */}
       <div className="mb-8">
         <button onClick={() => navigate('/home')} className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-700 transition-colors mb-6">
@@ -122,8 +128,8 @@ export default function Login() {
           </svg>
           Volver a la tienda
         </button>
-        <h1 className="text-2xl font-bold text-[#0B2D6B]" style={{ fontFamily: 'Outfit, sans-serif' }}>Iniciar sesión</h1>
-        <p className="text-sm text-gray-500 mt-1">Accede a tu cuenta de Surtitiendas Galván</p>
+        <h1 className="text-2xl font-bold text-[#16203A]">Iniciar sesión</h1>
+        <p className="text-sm text-gray-500 mt-1">Clientes y equipo de Surtitiendas Galván</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -134,7 +140,7 @@ export default function Login() {
             type="email" value={email} onChange={e => setEmail(e.target.value)}
             placeholder="tu@correo.com"
             autoComplete="email" required
-            className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm outline-none focus:border-[#1976E8] transition-colors placeholder-gray-300"
+            className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm outline-none focus:border-[#0F2A5F] transition-colors placeholder-gray-300"
           />
         </div>
 
@@ -142,14 +148,14 @@ export default function Login() {
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="text-xs font-semibold text-gray-600 uppercase tracking-widest">Contraseña</label>
-            <button type="button" onClick={() => setForgotMode(true)} className="text-[11px] text-[#1976E8] hover:underline">¿Olvidaste tu contraseña?</button>
+            <button type="button" onClick={() => setForgotMode(true)} className="text-[11px] text-[#0F2A5F] hover:underline">¿Olvidaste tu contraseña?</button>
           </div>
           <div className="relative">
             <input
               type={showPass ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
               placeholder="••••••••"
               autoComplete="current-password" required
-              className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm outline-none focus:border-[#1976E8] transition-colors placeholder-gray-300 pr-10"
+              className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm outline-none focus:border-[#0F2A5F] transition-colors placeholder-gray-300 pr-10"
             />
             <button
               type="button" onClick={() => setShowPass(s => !s)}
@@ -175,7 +181,7 @@ export default function Login() {
 
         <button
           type="submit" disabled={!email || !password || loading}
-          className="w-full bg-[#1976E8] text-white font-bold rounded-full py-3 text-sm hover:bg-[#125fc0] transition-colors disabled:opacity-50 mt-2"
+          className="w-full bg-[#0F2A5F] text-white font-bold rounded-full py-3 text-sm hover:bg-[#0A1D45] transition-colors disabled:opacity-50 mt-2"
         >
           {loading ? 'Verificando...' : 'Ingresar'}
         </button>
@@ -184,10 +190,11 @@ export default function Login() {
       {/* Register link */}
       <p className="text-center text-sm text-gray-500 mt-6">
         ¿No tienes cuenta?{' '}
-        <Link to="/register" className="text-[#1976E8] font-semibold hover:underline">
+        <Link to="/register" className="text-[#0F2A5F] font-semibold hover:underline">
           Regístrate gratis
         </Link>
       </p>
+    </div>
     </div>
     </div>
   );

@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { ApiError } from '../services/http';
 import { useStore } from '../context/StoreContext';
 import { formatPrice } from '../data/products';
 import { ORDER_STATUS_LABELS, type OrderStatus } from '../services/orders.service';
@@ -20,7 +22,22 @@ const statusLabels = ORDER_STATUS_LABELS;
 
 export default function Orders() {
   const navigate = useNavigate();
-  const { orders } = useStore();
+  const { orders, cancelOrder } = useStore();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+
+  const cancel = async (id: string) => {
+    if (!window.confirm('¿Cancelar este pedido?')) return;
+    setBusy(id);
+    setError('');
+    try {
+      await cancelOrder(id);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'No se pudo cancelar el pedido.');
+    } finally {
+      setBusy('');
+    }
+  };
 
   if (orders.length === 0) {
     return (
@@ -29,7 +46,7 @@ export default function Orders() {
           <button onClick={() => navigate('/account')} className="w-8 h-8 border border-gray-200 flex items-center justify-center text-gray-500 hover:border-gray-400 transition-colors">
             <ArrowLeft size={16} />
           </button>
-          <h1 className="text-2xl font-bold text-gray-900" style={{ fontFamily: 'Outfit, sans-serif' }}>Mis pedidos</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Mis pedidos</h1>
         </div>
         <div className="border border-gray-200 p-16 text-center">
           <div className="w-12 h-12 border-2 border-gray-200 mx-auto mb-4 flex items-center justify-center">
@@ -39,7 +56,7 @@ export default function Orders() {
             </svg>
           </div>
           <p className="text-gray-500 text-sm mb-5">No tienes pedidos aún.</p>
-          <button onClick={() => navigate('/home')} className="bg-[#C84B11] text-white font-semibold px-6 py-2.5 text-sm hover:bg-[#a83a0d] transition-colors">
+          <button onClick={() => navigate('/home')} className="bg-[#0F2A5F] text-white font-semibold px-6 py-2.5 text-sm hover:bg-[#0A1D45] transition-colors">
             Ir a la tienda
           </button>
         </div>
@@ -53,10 +70,11 @@ export default function Orders() {
         <button onClick={() => navigate('/account')} className="w-8 h-8 border border-gray-200 flex items-center justify-center text-gray-500 hover:border-gray-400 transition-colors">
           <ArrowLeft size={16} />
         </button>
-        <h1 className="text-2xl font-bold text-gray-900" style={{ fontFamily: 'Outfit, sans-serif' }}>Mis pedidos</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Mis pedidos</h1>
         <span className="text-sm text-gray-400">{orders.length} pedido{orders.length !== 1 ? 's' : ''}</span>
       </div>
 
+      {error && <p role="alert" className="mb-4 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       <div className="space-y-4">
         {orders.map(order => {
           const activeStep = statusToStep[order.status] ?? 1;
@@ -77,7 +95,7 @@ export default function Orders() {
                   <span className={`text-[11px] font-bold px-2.5 py-1 uppercase tracking-wider ${statusColors[order.status] ?? 'text-gray-600 bg-gray-100'}`}>
                     {statusLabels[order.status] ?? order.status}
                   </span>
-                  <p className="font-bold text-gray-900 text-base mt-2" style={{ fontFamily: 'Outfit, sans-serif' }}>
+                  <p className="font-bold text-gray-900 text-base mt-2">
                     {formatPrice(order.total)}
                   </p>
                 </div>
@@ -107,6 +125,11 @@ export default function Orders() {
                     );
                   })}
                 </div>
+              )}
+              {order.status === 'PENDIENTE' && (
+                <button type="button" disabled={busy === order.id} onClick={() => cancel(order.id)} className="mt-5 text-xs font-semibold text-red-600 hover:underline disabled:opacity-40">
+                  {busy === order.id ? 'Cancelando…' : 'Cancelar pedido'}
+                </button>
               )}
             </div>
           );

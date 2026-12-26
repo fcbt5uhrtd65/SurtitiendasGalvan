@@ -23,7 +23,7 @@ export default function ProductCarousel({ products }: { products: Product[] }) {
         {products.map(p => (
           <div
             key={p.id}
-            className="flex-none snap-start w-[45%] sm:w-[31%] md:w-[23%] lg:w-[calc((100%-4*1rem)/5)]"
+            className="flex-none snap-start w-[46%] sm:w-[31%] lg:w-[calc((100%-3*1rem)/4)]"
           >
             <ProductCard product={p} />
           </div>
@@ -36,7 +36,7 @@ export default function ProductCarousel({ products }: { products: Product[] }) {
             type="button"
             onClick={() => scroll(-1)}
             aria-label="Anterior"
-            className="hidden sm:flex absolute -left-4 top-[38%] -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-gray-100 shadow-md items-center justify-center text-[#0B2D6B] hover:bg-gray-50 transition-colors z-10"
+            className="hidden sm:flex absolute -left-4 top-[38%] -translate-y-1/2 w-9 h-9 rounded-full bg-bone border border-line items-center justify-center text-ink hover:bg-cream transition-colors z-10"
           >
             <ChevronLeft size={16} />
           </button>
@@ -44,7 +44,7 @@ export default function ProductCarousel({ products }: { products: Product[] }) {
             type="button"
             onClick={() => scroll(1)}
             aria-label="Siguiente"
-            className="hidden sm:flex absolute -right-4 top-[38%] -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-gray-100 shadow-md items-center justify-center text-[#0B2D6B] hover:bg-gray-50 transition-colors z-10"
+            className="hidden sm:flex absolute -right-4 top-[38%] -translate-y-1/2 w-9 h-9 rounded-full bg-bone border border-line items-center justify-center text-ink hover:bg-cream transition-colors z-10"
           >
             <ChevronRight size={16} />
           </button>

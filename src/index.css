@@ -1,9 +1,39 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap');
 @import 'tailwindcss';
 
 @theme inline {
   --font-display: 'Outfit', sans-serif;
   --font-body: 'Inter', sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+}
+
+/* Paleta de la tienda: azul y rojo de marca sobre blanco. */
+/* Esquinas sobrias en toda la app. */
+@theme {
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+}
+
+/* Nada de píldoras: botones, etiquetas y avatares quedan rectos.
+   Los puntos diminutos siguen redondos porque 5px ya cubre su tamaño. */
+.rounded-full { border-radius: 5px; }
+
+@theme {
+  --color-bone: #ffffff;
+  --color-cream: #f3f5f9;
+  --color-line: #e1e5ee;
+  --color-stone: #5f6678;
+  --color-ink: #16203a;
+  --color-navy: #0f2a5f;
+  --color-navy-dark: #0a1d45;
+  --color-brand-red: #d20a17;
+  --color-brand-red-dark: #a90813;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -60,7 +90,7 @@ h1, h2, h3, h4, h5, h6 {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  background: #1976E8;
+  background: #0f2a5f;
   border: 2px solid #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
@@ -70,7 +100,7 @@ h1, h2, h3, h4, h5, h6 {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  background: #1976E8;
+  background: #0f2a5f;
   border: 2px solid #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
@@ -85,3 +115,99 @@ h1, h2, h3, h4, h5, h6 {
   display: none;
 }
 
+
+/* Solo la tienda pública: el panel de administración conserva su estilo.
+   Se entibian los grises de Tailwind para que las páginas internas armonicen. */
+.storefront {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--color-bone);
+  color: var(--color-ink);
+  --color-gray-50: #f6f7fa;
+  --color-gray-100: #eceff5;
+  --color-gray-200: #e1e5ee;
+  --color-gray-300: #c4cada;
+  --color-gray-400: #8a91a3;
+  --color-gray-500: #5f6678;
+  --color-gray-600: #4a5165;
+  --color-gray-700: #353c52;
+  --color-gray-800: #232b43;
+  --color-gray-900: #16203a;
+}
+.storefront h1,
+.storefront h2 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+}
+.storefront h3,
+.storefront h4 {
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* Panel de administración. Estas reglas van fuera de las capas de Tailwind, así que
+   mandan sobre las utilidades y unifican todas las pantallas. */
+.admin {
+  --admin-ink: var(--color-ink);
+  --admin-muted: var(--color-stone);
+  --admin-line: var(--color-line);
+  background: #fff;
+  color: var(--admin-ink);
+  font-family: 'DM Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.admin h1 { font-family: var(--font-serif); }
+.admin h2,
+.admin h3 { font-family: 'DM Sans', sans-serif; }
+.admin main h1 {
+  color: var(--color-navy);
+  font-size: 2.25rem;
+  line-height: 2.5rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.admin main h2 {
+  color: var(--color-navy);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.admin-card {
+  background: #fff;
+  border: 1px solid var(--admin-line);
+  border-radius: 4px;
+}
+.admin table thead tr { background: var(--color-cream); border-bottom: 1px solid var(--admin-line); }
+.admin table th {
+  color: var(--admin-muted);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: left;
+  padding: 0.75rem 1rem;
+  white-space: nowrap;
+}
+.admin table td { padding: 0.875rem 1rem; }
+.admin table tbody tr { transition: background-color 0.12s; }
+.admin table tbody tr:hover { background: #fafbfe; }
+.admin table tbody tr + tr { border-top: 1px solid #f0f2f7; }
+.admin main input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+.admin main select,
+.admin main textarea {
+  border-radius: 5px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.admin main input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']):focus,
+.admin main select:focus,
+.admin main textarea:focus {
+  border-color: var(--color-navy);
+  box-shadow: 0 0 0 4px rgb(15 42 95 / 0.09);
+}
+.admin input[type='checkbox'] { accent-color: var(--color-navy); }
+.admin button:focus-visible,
+.admin a:focus-visible { outline: 2px solid var(--color-navy); outline-offset: 2px; }
+
+/* Cambio suave de producto en la portada */
+@keyframes hero-fade { from { opacity: 0; transform: translateY(8px); } }
+.hero-fade { animation: hero-fade 0.5s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .hero-fade { animation: none; } }

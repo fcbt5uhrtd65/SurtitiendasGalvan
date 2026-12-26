@@ -1,6 +1,9 @@
 from rest_framework import serializers
 
-from apps.commerce.infrastructure.models import Cart, CartItem, Order, OrderLine, OrderStatusHistory
+from apps.commerce.application.use_cases.shipping import normalize
+from apps.commerce.infrastructure.models import (
+    Cart, CartItem, Order, OrderLine, OrderStatusHistory, ShippingSettings, ShippingZone,
+)
 
 
 class CartItemSerializer(serializers.ModelSerializer):
@@ -49,13 +52,14 @@ class OrderSerializer(serializers.ModelSerializer):
     status_history = OrderStatusHistorySerializer(many=True, read_only=True)
     customer_name = serializers.CharField(source='customer.user.get_full_name', read_only=True)
     customer_email = serializers.CharField(source='customer.user.email', read_only=True)
+    customer_phone = serializers.CharField(source='customer.user.phone', read_only=True)
 
     class Meta:
         model = Order
         fields = [
-            'id', 'customer', 'customer_name', 'customer_email', 'status',
+            'id', 'customer', 'customer_name', 'customer_email', 'customer_phone', 'status',
             'shipping_city', 'shipping_address', 'payment_method', 'delivery_method',
-            'subtotal', 'discount_amount', 'discount_reason', 'total', 'lines', 'status_history', 'created_at',
+            'subtotal', 'shipping_cost', 'discount_amount', 'discount_reason', 'delivery_estimate', 'total', 'lines', 'status_history', 'created_at',
         ]
         read_only_fields = fields
 
@@ -65,8 +69,51 @@ class CheckoutRequestSerializer(serializers.Serializer):
     shipping_address = serializers.CharField(max_length=255)
     payment_method = serializers.CharField(max_length=50)
     delivery_method = serializers.CharField(max_length=50)
+    shipping_department = serializers.CharField(max_length=80, required=False, allow_blank=True, default='')
 
 
 class UpdateOrderStatusSerializer(serializers.Serializer):
     status = serializers.CharField()
     note = serializers.CharField(required=False, allow_blank=True, default='')
+
+
+class CartAddSerializer(serializers.Serializer):
+    variant_id = serializers.UUIDField()
+    quantity = serializers.IntegerField(min_value=1, max_value=1000, default=1)
+
+
+class CartQuantitySerializer(serializers.Serializer):
+    quantity = serializers.IntegerField(min_value=0, max_value=1000)
+
+
+class ShippingZoneSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ShippingZone
+        fields = [
+            'id', 'department', 'city', 'cost', 'free_from', 'min_days', 'max_days',
+            'cash_on_delivery', 'is_active',
+        ]
+        extra_kwargs = {'cost': {'min_value': 0}, 'free_from': {'min_value': 0}}
+
+    def validate(self, attrs):
+        def current(field, default=''):
+            return attrs.get(field, getattr(self.instance, field, default))
+
+        department, city = current('department').strip(), current('city').strip()
+        if city and not department:
+            raise serializers.ValidationError({'department': 'Elige el departamento de esa ciudad.'})
+        if current('min_days', 2) > current('max_days', 5):
+            raise serializers.ValidationError({'max_days': 'El máximo de días no puede ser menor que el mínimo.'})
+        is_default = self.instance is not None and not self.instance.department
+        if is_default and department:
+            raise serializers.ValidationError({'department': 'La tarifa del resto del país no se puede mover.'})
+        for zone in ShippingZone.objects.exclude(pk=getattr(self.instance, 'pk', None)):
+            if (normalize(zone.department), normalize(zone.city)) == (normalize(department), normalize(city)):
+                raise serializers.ValidationError({'city': 'Ya hay una tarifa para ese lugar.'})
+        return attrs
+
+
+class ShippingSettingsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ShippingSettings
+        fields = ['pickup_enabled', 'pickup_note']

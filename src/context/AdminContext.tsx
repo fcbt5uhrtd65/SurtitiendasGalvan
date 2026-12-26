@@ -4,23 +4,24 @@ import * as authService from '../services/auth.service';
 import * as catalogService from '../services/catalog.service';
 import * as customersService from '../services/customers.service';
 import * as ordersService from '../services/orders.service';
-import { ApiError, getTokens } from '../services/http';
+import { getTokens } from '../services/http';
 
 export type { Order, OrderStatus } from '../services/orders.service';
 export type { Customer } from '../services/customers.service';
 
-const ADMIN_ROLES = new Set(['ADMIN', 'VENDEDOR', 'CONTABILIDAD']);
+/** Roles que tienen panel. Cualquier otro es cliente de la tienda. */
+export const STAFF_ROLES = new Set(['ADMIN', 'VENDEDOR', 'CONTABILIDAD', 'EMPLEADO']);
 
 /** Ruta de inicio del panel según el rol. */
-export const homePathForRole = (role?: string) => (role === 'CONTABILIDAD' ? '/admin/cuentas-cobro' : '/admin/dashboard');
+export const homePathForRole = (role?: string) =>
+  role === 'CONTABILIDAD' ? '/admin/cuentas-cobro' : role === 'EMPLEADO' ? '/admin/portal' : '/admin/dashboard';
 
 interface AdminState {
   isAuthenticated: boolean;
   authLoading: boolean;
-  loginError: string | null;
+  productsLoading: boolean;
   currentUser: authService.User | null;
   homePath: string;
-  login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
 
   products: Product[];
@@ -28,8 +29,13 @@ interface AdminState {
   addProduct: (p: Omit<Product, 'id' | 'variantId'>) => Promise<void>;
   updateProduct: (id: string, p: Partial<Product>) => Promise<void>;
   deleteProduct: (id: string) => Promise<void>;
+  setProductsActive: (ids: string[], active: boolean) => Promise<void>;
+  runPromotion: (request: catalogService.PromotionRequest) => Promise<{ updated: number; skipped: number }>;
 
   orders: ordersService.Order[];
+  updateCustomer: (id: string, changes: Parameters<typeof customersService.updateCustomer>[1]) => Promise<void>;
+  saveCategory: (id: string | null, name: string) => Promise<void>;
+  deleteCategory: (id: string) => Promise<void>;
   updateOrderStatus: (id: string, status: ordersService.OrderStatus) => Promise<void>;
 
   customers: customersService.Customer[];
@@ -40,11 +46,11 @@ const AdminContext = createContext<AdminState | null>(null);
 export function AdminProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
-  const [loginError, setLoginError] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<authService.User | null>(null);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
   const [orders, setOrders] = useState<ordersService.Order[]>([]);
   const [customers, setCustomers] = useState<customersService.Customer[]>([]);
 
@@ -53,7 +59,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     if (!access) { setAuthLoading(false); return; }
     authService.getCurrentUser()
       .then(user => {
-        const isAdmin = !!user && ADMIN_ROLES.has(user.role);
+        const isAdmin = !!user && STAFF_ROLES.has(user.role);
         setIsAuthenticated(isAdmin);
         setCurrentUser(isAdmin ? user : null);
       })
@@ -61,38 +67,35 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       .finally(() => setAuthLoading(false));
   }, []);
 
-  const refreshProducts = () => catalogService.listProducts().then(setProducts).catch(() => setProducts([]));
+  const refreshProducts = () => catalogService.listProducts(true).then(setProducts).catch(() => setProducts([])).finally(() => setProductsLoading(false));
   const refreshOrders = () => ordersService.listOrders().then(setOrders).catch(() => setOrders([]));
   const refreshCustomers = () => customersService.listCustomers().then(setCustomers).catch(() => setCustomers([]));
 
   useEffect(() => {
-    // Contabilidad no consulta tienda (el backend le respondería 403).
-    if (!isAuthenticated || currentUser?.role === 'CONTABILIDAD') return;
+    // Contabilidad y empleados no consultan la tienda (el backend les respondería 403).
+    if (!isAuthenticated || currentUser?.role === 'CONTABILIDAD' || currentUser?.role === 'EMPLEADO') return;
     catalogService.listCategories().then(setCategories).catch(() => setCategories([]));
     refreshProducts();
     refreshOrders();
     refreshCustomers();
   }, [isAuthenticated, currentUser?.role]);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
-    try {
-      const result = await authService.login(email, password);
-      if (result.error || !result.user || !ADMIN_ROLES.has(result.user.role)) {
-        setLoginError('Usuario o contraseña incorrectos, o la cuenta no tiene acceso al panel.');
-        authService.logout();
-        return false;
-      }
-      setLoginError(null);
-      setCurrentUser(result.user);
-      setIsAuthenticated(true);
-      return true;
-    } catch (error) {
-      setLoginError(error instanceof ApiError ? error.message : 'No se pudo iniciar sesión. Inténtalo de nuevo.');
-      return false;
-    }
+  // Con recarga, para que la tienda tampoco conserve la sesión en memoria.
+  const refreshCategories = () => catalogService.listCategories().then(setCategories);
+  const saveCategory = async (id: string | null, name: string) => {
+    await catalogService.saveCategory(id, name);
+    await Promise.all([refreshCategories(), refreshProducts()]);
+  };
+  const deleteCategory = async (id: string) => {
+    await catalogService.deleteCategory(id);
+    await refreshCategories();
+  };
+  const updateCustomer = async (id: string, changes: Parameters<typeof customersService.updateCustomer>[1]) => {
+    await customersService.updateCustomer(id, changes);
+    await refreshCustomers();
   };
 
-  const logout = () => { authService.logout(); setIsAuthenticated(false); setCurrentUser(null); };
+  const logout = () => { authService.logout(); window.location.assign('/login'); };
 
   const addProduct = async (p: Omit<Product, 'id' | 'variantId'>) => {
     await catalogService.createProduct(p);
@@ -109,6 +112,20 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     await refreshProducts();
   };
 
+  const setProductsActive = async (ids: string[], active: boolean) => {
+    try {
+      for (const id of ids) await catalogService.updateProduct(id, { isActive: active });
+    } finally {
+      await refreshProducts();
+    }
+  };
+
+  const runPromotion = async (request: catalogService.PromotionRequest) => {
+    const result = await catalogService.savePromotion(request);
+    await refreshProducts();
+    return result;
+  };
+
   const updateOrderStatus = async (id: string, status: ordersService.OrderStatus) => {
     await ordersService.changeOrderStatus(id, status);
     await Promise.all([refreshOrders(), refreshCustomers()]);
@@ -116,9 +133,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
   return (
     <AdminContext.Provider value={{
-      isAuthenticated, authLoading, loginError, currentUser, homePath: homePathForRole(currentUser?.role), login, logout,
-      products, categories, addProduct, updateProduct, deleteProduct,
-      orders, updateOrderStatus, customers,
+      isAuthenticated, authLoading, productsLoading, currentUser, homePath: homePathForRole(currentUser?.role), logout,
+      products, categories, addProduct, updateProduct, deleteProduct, setProductsActive, runPromotion,
+      orders, updateOrderStatus, customers, updateCustomer, saveCategory, deleteCategory,
     }}>
       {children}
     </AdminContext.Provider>

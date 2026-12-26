@@ -43,9 +43,8 @@ class RequestPasswordResetUseCase:
         from apps.identity.infrastructure.models import User
         from apps.identity.infrastructure.tasks import send_password_reset_email
 
-        try:
-            user = User.objects.get(email__iexact=data.email)
-        except User.DoesNotExist:
+        user = User.objects.filter(email__iexact=data.email).first()
+        if user is None:
             return
 
         uid = urlsafe_base64_encode(force_bytes(user.pk))

@@ -36,6 +36,35 @@ class CartItem(BaseModel):
         return (price.amount * self.quantity) if price else 0
 
 
+class ShippingZone(BaseModel):
+    """Tarifa de envío. Sin departamento = resto del país; sin ciudad = todo el departamento."""
+
+    department = models.CharField(max_length=80, blank=True)
+    city = models.CharField(max_length=80, blank=True)
+    cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    free_from = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    min_days = models.PositiveSmallIntegerField(default=2)
+    max_days = models.PositiveSmallIntegerField(default=5)
+    cash_on_delivery = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta(BaseModel.Meta):
+        db_table = 'commerce_shipping_zone'
+        ordering = ['department', 'city']
+
+
+class ShippingSettings(BaseModel):
+    pickup_enabled = models.BooleanField(default=True)
+    pickup_note = models.CharField(max_length=120, default='Listo en 2 horas hábiles')
+
+    class Meta(BaseModel.Meta):
+        db_table = 'commerce_shipping_settings'
+
+    @classmethod
+    def load(cls):
+        return cls.objects.first() or cls.objects.create()
+
+
 class Order(BaseModel):
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name='orders')
     status = models.CharField(max_length=20, choices=OrderStatus.CHOICES, default=OrderStatus.PENDIENTE)
@@ -45,8 +74,10 @@ class Order(BaseModel):
     delivery_method = models.CharField(max_length=50, default='DOMICILIO')
     subtotal = models.DecimalField(max_digits=12, decimal_places=2)
     total = models.DecimalField(max_digits=12, decimal_places=2)
+    shipping_cost = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     discount_reason = models.CharField(max_length=255, blank=True)
+    delivery_estimate = models.CharField(max_length=120, blank=True)
 
     class Meta(BaseModel.Meta):
         db_table = 'commerce_order'

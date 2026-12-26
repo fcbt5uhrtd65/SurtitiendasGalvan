@@ -1,5 +1,6 @@
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -14,31 +15,41 @@ from apps.commerce.application.use_cases.cart import (
 from apps.commerce.application.use_cases.orders import CheckoutInput, CheckoutUseCase, ChangeOrderStatusUseCase
 from apps.commerce.infrastructure.models import Cart, Order
 from apps.commerce.infrastructure.serializers import (
+    CartAddSerializer,
+    CartQuantitySerializer,
     CartSerializer,
     CheckoutRequestSerializer,
     OrderSerializer,
     UpdateOrderStatusSerializer,
 )
+from apps.customers.application.use_cases import create_customer_profile_for_user
 from apps.identity.interfaces.permissions import IsAdminOrVendedor
+
+
+def customer_of(request):
+    """Perfil de cliente del usuario; se crea si la cuenta (p. ej. de un admin) no lo tiene."""
+    return create_customer_profile_for_user(request.user)
 
 
 class CartView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        cart, _ = Cart.objects.get_or_create(customer=request.user.customer_profile)
+        cart, _ = Cart.objects.get_or_create(customer=customer_of(request))
         return Response(CartSerializer(cart).data)
 
     def post(self, request):
+        payload = CartAddSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
         data = AddCartItemInput(
-            variant_id=request.data['variant_id'],
-            quantity=int(request.data.get('quantity', 1)),
+            variant_id=str(payload.validated_data['variant_id']),
+            quantity=payload.validated_data['quantity'],
         )
-        cart = AddItemToCartUseCase().execute(request.user.customer_profile, data)
+        cart = AddItemToCartUseCase().execute(customer_of(request), data)
         return Response(CartSerializer(cart).data, status=status.HTTP_201_CREATED)
 
     def delete(self, request):
-        cart = ClearCartUseCase().execute(request.user.customer_profile)
+        cart = ClearCartUseCase().execute(customer_of(request))
         return Response(CartSerializer(cart).data)
 
 
@@ -46,13 +57,15 @@ class CartItemView(APIView):
     permission_classes = [IsAuthenticated]
 
     def patch(self, request, variant_id):
+        payload = CartQuantitySerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
         cart = UpdateCartItemQuantityUseCase().execute(
-            request.user.customer_profile, variant_id, int(request.data.get('quantity', 0)),
+            customer_of(request), variant_id, payload.validated_data['quantity'],
         )
         return Response(CartSerializer(cart).data)
 
     def delete(self, request, variant_id):
-        cart = RemoveCartItemUseCase().execute(request.user.customer_profile, variant_id)
+        cart = RemoveCartItemUseCase().execute(customer_of(request), variant_id)
         return Response(CartSerializer(cart).data)
 
 
@@ -62,7 +75,7 @@ class CheckoutView(APIView):
     def post(self, request):
         serializer = CheckoutRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        order = CheckoutUseCase().execute(request.user.customer_profile, CheckoutInput(**serializer.validated_data))
+        order = CheckoutUseCase().execute(customer_of(request), CheckoutInput(**serializer.validated_data))
         return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
 
 
@@ -74,7 +87,19 @@ class OrderViewSet(viewsets.ReadOnlyModelViewSet):
         queryset = Order.objects.select_related('customer__user').prefetch_related('lines', 'status_history')
         if self.request.user.is_admin_role or self.request.user.is_vendedor_role:
             return queryset
-        return queryset.filter(customer=self.request.user.customer_profile)
+        return queryset.filter(customer=customer_of(self.request))
+
+    @action(detail=True, methods=['post'])
+    def cancel(self, request, pk=None):
+        order = self.get_object()
+        if order.customer.user_id != request.user.id:
+            raise ValidationError({'detail': 'Solo puedes cancelar tus propios pedidos.'})
+        if order.status != 'PENDIENTE':
+            raise ValidationError({'detail': 'El pedido ya está en proceso. Escríbenos para cancelarlo.'})
+        order = ChangeOrderStatusUseCase().execute(
+            str(order.id), 'CANCELADO', changed_by=request.user, note='Cancelado por el cliente',
+        )
+        return Response(OrderSerializer(order).data)
 
     @action(detail=True, methods=['post'], permission_classes=[IsAdminOrVendedor])
     def change_status(self, request, pk=None):

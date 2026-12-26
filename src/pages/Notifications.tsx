@@ -60,7 +60,7 @@ export default function Notifications() {
         <button onClick={() => navigate('/account')} className="w-8 h-8 border border-gray-200 flex items-center justify-center text-gray-500 hover:border-gray-400 transition-colors">
           <ArrowLeft size={16} />
         </button>
-        <h1 className="text-2xl font-bold text-gray-900" style={{ fontFamily: 'Outfit, sans-serif' }}>Notificaciones</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Notificaciones</h1>
       </div>
 
       <div className="border border-gray-200 divide-y divide-gray-100">
@@ -73,7 +73,7 @@ export default function Notifications() {
             </div>
             <button
               onClick={() => toggle(option.key)}
-              className={`w-11 h-6 p-0 rounded-full transition-colors relative flex-shrink-0 ${preferences[option.key] ? 'bg-[#C84B11]' : 'bg-gray-200'}`}
+              className={`w-11 h-6 p-0 rounded-full transition-colors relative flex-shrink-0 ${preferences[option.key] ? 'bg-[#0F2A5F]' : 'bg-gray-200'}`}
             >
               <span className={`absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full transition-transform ${preferences[option.key] ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>

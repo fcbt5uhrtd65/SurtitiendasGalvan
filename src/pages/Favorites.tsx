@@ -14,7 +14,7 @@ export default function Favorites() {
         <button onClick={() => navigate(-1)} className="w-8 h-8 border border-gray-200 flex items-center justify-center text-gray-500 hover:border-gray-400 transition-colors">
           <ArrowLeft size={16} />
         </button>
-        <h1 className="text-2xl font-bold text-gray-900" style={{ fontFamily: 'Outfit, sans-serif' }}>
+        <h1 className="text-2xl font-bold text-gray-900">
           Mis favoritos
           <span className="text-base text-gray-400 font-normal ml-2">({favProducts.length})</span>
         </h1>

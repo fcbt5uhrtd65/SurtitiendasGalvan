@@ -2,6 +2,11 @@ from .base import *  # noqa: F401,F403
 
 DEBUG = False
 
+if SECRET_KEY == 'insecure-development-key':  # noqa: F405
+    raise RuntimeError('Define DJANGO_SECRET_KEY antes de arrancar en producción.')
+
+REST_FRAMEWORK['NUM_PROXIES'] = 1  # noqa: F405
+
 # Poner DJANGO_SECURE_SSL=False mientras se sirva por HTTP (entorno de prueba).
 SECURE_SSL = env.bool('DJANGO_SECURE_SSL', default=True)
 SECURE_SSL_REDIRECT = SECURE_SSL

@@ -17,16 +17,16 @@ export default function Coupons() {
         <button onClick={() => navigate('/account')} className="w-8 h-8 border border-gray-200 flex items-center justify-center text-gray-500 hover:border-gray-400 transition-colors">
           <ArrowLeft size={16} />
         </button>
-        <h1 className="text-2xl font-bold text-gray-900" style={{ fontFamily: 'Outfit, sans-serif' }}>Recompensa de fidelidad</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Recompensa de fidelidad</h1>
       </div>
 
-      <div className={`border p-6 ${earned ? 'border-[#C84B11] bg-orange-50' : 'border-gray-200'}`}>
+      <div className={`border p-6 ${earned ? 'border-[#0F2A5F] bg-[#EEF1F8]' : 'border-gray-200'}`}>
         <div className="flex items-center gap-4 mb-5">
-          <span className={`w-12 h-12 flex items-center justify-center flex-shrink-0 ${earned ? 'bg-[#C84B11] text-white' : 'bg-orange-50 text-[#C84B11]'}`}>
+          <span className={`w-12 h-12 flex items-center justify-center flex-shrink-0 ${earned ? 'bg-[#0F2A5F] text-white' : 'bg-[#EEF1F8] text-[#0F2A5F]'}`}>
             {earned ? <Check size={22} /> : <Gift size={22} />}
           </span>
           <div>
-            <p className="font-bold text-gray-900" style={{ fontFamily: 'Outfit, sans-serif' }}>
+            <p className="font-bold text-gray-900">
               {Math.round(LOYALTY_DISCOUNT_RATE * 100)}% de descuento en tu compra número {LOYALTY_MILESTONE_ORDER_NUMBER}
             </p>
             <p className="text-sm text-gray-500 mt-0.5">
@@ -39,7 +39,7 @@ export default function Coupons() {
 
         <div className="h-2 bg-white rounded-full overflow-hidden border border-black/5 mb-2">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${earned ? 'bg-[#C84B11]' : 'bg-gray-400'}`}
+            className={`h-full rounded-full transition-all duration-500 ${earned ? 'bg-[#0F2A5F]' : 'bg-gray-400'}`}
             style={{ width: `${progress}%` }}
           />
         </div>

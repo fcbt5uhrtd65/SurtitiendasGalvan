@@ -1,3 +1,4 @@
+import { localDate } from '../utils/date';
 import { apiFetch } from './http';
 
 interface Paginated<T> {
@@ -43,7 +44,7 @@ function adaptEmployee(dto: EmployeeDTO): Employee {
     phone: dto.phone,
     role: dto.role,
     password: dto.current_password,
-    createdAt: dto.created_at.slice(0, 10),
+    createdAt: localDate(new Date(dto.created_at)),
   };
 }
 
@@ -182,4 +183,19 @@ export async function createPaymentAccount(input: NewPaymentAccount): Promise<Pa
 
 export async function deletePaymentAccount(id: string): Promise<void> {
   await apiFetch<void>(`/accounting/payment-accounts/${id}/`, { method: 'DELETE' });
+}
+
+export async function updateEmployee(id: string, input: { firstName: string; lastName: string; email: string; phone: string }): Promise<void> {
+  await apiFetch(`/accounting/employees/${id}/`, {
+    method: 'PATCH',
+    body: JSON.stringify({ first_name: input.firstName, last_name: input.lastName, email: input.email, phone: input.phone }),
+  });
+}
+
+export async function updatePaymentAccount(id: string, input: NewPaymentAccount): Promise<PaymentAccount> {
+  const dto = await apiFetch<Record<string, unknown>>(`/accounting/payment-accounts/${id}/`, {
+    method: 'PATCH',
+    body: JSON.stringify(serializePaymentAccount(input)),
+  });
+  return adaptPaymentAccount(dto);
 }

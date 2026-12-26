@@ -5,9 +5,12 @@ from django.db import transaction
 from django.db.models import F
 
 from apps.catalog.infrastructure.models import ProductVariant
-from apps.commerce.domain.exceptions import CarritoVacioError, StockInsuficienteError, TransicionEstadoInvalidaError
+from apps.commerce.application.use_cases.shipping import (
+    CASH_ON_DELIVERY, PICKUP_METHODS, cost_for, estimate_for, find_zone,
+)
+from apps.commerce.domain.exceptions import CarritoVacioError, EnvioNoDisponibleError, StockInsuficienteError, TransicionEstadoInvalidaError
 from apps.commerce.domain.value_objects import OrderStatus
-from apps.commerce.infrastructure.models import Cart, Order, OrderLine, OrderStatusHistory
+from apps.commerce.infrastructure.models import Cart, Order, OrderLine, OrderStatusHistory, ShippingSettings
 from apps.commerce.infrastructure.tasks import send_order_confirmation_email, send_order_status_update_email
 from shared.domain.exceptions import EntityNotFoundError
 
@@ -16,13 +19,13 @@ LOYALTY_MILESTONE_ORDER_NUMBER = 10
 LOYALTY_DISCOUNT_RATE = Decimal('0.10')
 LOYALTY_DISCOUNT_REASON = '¡Gracias por tu compra número 10! Regalo de fidelidad: 10% de descuento.'
 
-
 @dataclass
 class CheckoutInput:
     shipping_city: str
     shipping_address: str
     payment_method: str
     delivery_method: str
+    shipping_department: str = ''
 
 
 class CheckoutUseCase:
@@ -39,8 +42,25 @@ class CheckoutUseCase:
 
         for item in items:
             variant = ProductVariant.objects.select_for_update().get(id=item.variant_id)
+            product = variant.product
+            if variant.deleted_at or product.deleted_at or not product.is_active:
+                raise EntityNotFoundError(f'El producto "{product.name}" ya no está disponible.')
             if item.quantity > variant.stock:
                 raise StockInsuficienteError(variant.product.name, variant.stock)
+
+        zone = None
+        if data.delivery_method in PICKUP_METHODS:
+            settings = ShippingSettings.load()
+            if not settings.pickup_enabled:
+                raise EnvioNoDisponibleError('Por ahora no está disponible recoger en tienda.')
+            estimate = settings.pickup_note
+        else:
+            zone = find_zone(data.shipping_department, data.shipping_city)
+            if zone is None or not zone.is_active:
+                raise EnvioNoDisponibleError('Todavía no hacemos envíos a ese lugar.')
+            if not zone.cash_on_delivery and CASH_ON_DELIVERY in data.payment_method.lower():
+                raise EnvioNoDisponibleError('En ese lugar no está disponible el pago contra entrega.')
+            estimate = estimate_for(zone)
 
         previous_orders = Order.objects.filter(customer=customer).exclude(status=OrderStatus.CANCELADO).count()
         order_number = previous_orders + 1
@@ -52,6 +72,7 @@ class CheckoutUseCase:
             shipping_address=data.shipping_address,
             payment_method=data.payment_method,
             delivery_method=data.delivery_method,
+            delivery_estimate=estimate,
             subtotal=Decimal('0'),
             total=Decimal('0'),
         )
@@ -79,16 +100,19 @@ class CheckoutUseCase:
             discount_amount = (order_subtotal * LOYALTY_DISCOUNT_RATE).quantize(Decimal('0.01'))
             discount_reason = LOYALTY_DISCOUNT_REASON
 
+        shipping_cost = cost_for(zone, order_subtotal) if zone else Decimal('0')
+
         order.subtotal = order_subtotal
+        order.shipping_cost = shipping_cost
         order.discount_amount = discount_amount
         order.discount_reason = discount_reason
-        order.total = order_subtotal - discount_amount
-        order.save(update_fields=['subtotal', 'discount_amount', 'discount_reason', 'total'])
+        order.total = order_subtotal - discount_amount + shipping_cost
+        order.save(update_fields=['subtotal', 'shipping_cost', 'discount_amount', 'discount_reason', 'total'])
 
         OrderStatusHistory.objects.create(order=order, from_status='', to_status=OrderStatus.PENDIENTE)
         cart.items.all().delete()
 
-        transaction.on_commit(lambda: send_order_confirmation_email.delay(str(order.id)))
+        transaction.on_commit(lambda: send_order_confirmation_email.delay(str(order.id)), robust=True)
         return order
 
 
@@ -114,5 +138,5 @@ class ChangeOrderStatusUseCase:
             order=order, from_status=previous_status, to_status=target_status,
             changed_by=changed_by, note=note,
         )
-        transaction.on_commit(lambda: send_order_status_update_email.delay(str(order.id)))
+        transaction.on_commit(lambda: send_order_status_update_email.delay(str(order.id)), robust=True)
         return order

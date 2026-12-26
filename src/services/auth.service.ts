@@ -1,3 +1,4 @@
+import { localDate } from '../utils/date';
 import { apiFetch, ApiError, clearTokens, setTokens } from './http';
 
 export interface User {
@@ -40,7 +41,7 @@ function adaptUser(dto: UserDTO): User {
     email: dto.email,
     phone: dto.phone,
     city: '',
-    registeredAt: dto.date_joined.slice(0, 10),
+    registeredAt: localDate(new Date(dto.date_joined)),
     role: dto.role,
   };
 }
@@ -110,4 +111,23 @@ export async function confirmPasswordReset(uid: string, token: string, newPasswo
 
 export function logout(): void {
   clearTokens();
+}
+
+export async function updateProfile(input: { firstName: string; lastName: string; phone: string }): Promise<void> {
+  await apiFetch('/auth/me/', {
+    method: 'PATCH',
+    body: JSON.stringify({ first_name: input.firstName, last_name: input.lastName, phone: input.phone }),
+  });
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  await apiFetch('/auth/change-password/', {
+    method: 'POST',
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+  });
+}
+
+export async function getProfile(): Promise<{ firstName: string; lastName: string; phone: string; email: string }> {
+  const dto = await apiFetch<UserDTO>('/auth/me/');
+  return { firstName: dto.first_name, lastName: dto.last_name, phone: dto.phone, email: dto.email };
 }

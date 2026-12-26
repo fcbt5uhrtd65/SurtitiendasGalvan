@@ -32,6 +32,8 @@ interface StoreState {
   catalogLoading: boolean;
   // Pedidos
   orders: ordersService.Order[];
+  cancelOrder: (id: string) => Promise<void>;
+  refreshUser: () => Promise<void>;
   placeOrder: (details: ordersService.CheckoutDetails) => Promise<ordersService.Order>;
   // Auth
   currentUser: authService.User | null;
@@ -45,10 +47,26 @@ interface StoreState {
 
 const StoreContext = createContext<StoreState | null>(null);
 
+/** Estado que sobrevive a recargar la página. */
+function useStored<T>(key: string, initial: T) {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? (JSON.parse(raw) as T) : initial;
+    } catch {
+      return initial;
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* sin almacenamiento */ }
+  }, [key, value]);
+  return [value, setValue] as const;
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [favorites, setFavorites] = useState<string[]>([]);
-  const [searchHistory, setSearchHistory] = useState<string[]>(['Shampoo', 'Cuadernos']);
+  const [cart, setCart] = useStored<CartItem[]>('sg_cart', []);
+  const [favorites, setFavorites] = useStored<string[]>('sg_favorites', []);
+  const [searchHistory, setSearchHistory] = useStored<string[]>('sg_searches', []);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -61,10 +79,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     Promise.all([catalogService.listCategories(), catalogService.listProducts()])
-      .then(([cats, prods]) => { setCategories(cats); setProducts(prods); })
+      .then(([cats, prods]) => { setCategories(cats); setProducts([...prods].sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0))); })
       .catch(() => { setCategories([]); setProducts([]); })
       .finally(() => setCatalogLoading(false));
   }, []);
+
+  // El carrito guardado toma el precio y el stock vigentes del catálogo.
+  useEffect(() => {
+    if (!products.length) return;
+    setCart(prev => prev.flatMap(item => {
+      const live = products.find(p => p.variantId === item.product.variantId);
+      if (!live) return [];
+      const quantity = Math.min(item.quantity, live.stock);
+      return quantity > 0 ? [{ product: live, quantity }] : [];
+    }));
+  }, [products]);
 
   useEffect(() => {
     const { access } = getTokens();
@@ -77,20 +106,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!currentUser) { setOrders([]); return; }
-    ordersService.listOrders().then(setOrders).catch(() => setOrders([]));
+    // Un admin o vendedor recibe todos los pedidos; en la tienda solo se muestran los propios.
+    ordersService.listOrders()
+      .then(all => setOrders(all.filter(o => o.customerEmail.toLowerCase() === currentUser.email.toLowerCase()))).catch(() => setOrders([]));
   }, [currentUser]);
 
+  // Cada presentación (variante) es una línea distinta y nunca supera el stock.
   const addToCart = (product: Product, qty = 1) =>
     setCart(prev => {
-      const ex = prev.find(i => i.product.id === product.id);
-      if (ex) return prev.map(i => i.product.id === product.id ? { ...i, quantity: i.quantity + qty } : i);
-      return [...prev, { product, quantity: qty }];
+      const current = prev.find(i => i.product.variantId === product.variantId);
+      const quantity = Math.min((current?.quantity ?? 0) + qty, product.stock);
+      if (quantity <= 0) return prev;
+      if (current) return prev.map(i => i === current ? { product, quantity } : i);
+      return [...prev, { product, quantity }];
     });
 
-  const removeFromCart = (productId: string) => setCart(prev => prev.filter(i => i.product.id !== productId));
-  const updateQty = (productId: string, qty: number) => {
-    if (qty <= 0) { removeFromCart(productId); return; }
-    setCart(prev => prev.map(i => i.product.id === productId ? { ...i, quantity: qty } : i));
+  const removeFromCart = (variantId: string) => setCart(prev => prev.filter(i => i.product.variantId !== variantId));
+  const updateQty = (variantId: string, qty: number) => {
+    if (qty <= 0) { removeFromCart(variantId); return; }
+    setCart(prev => prev.map(i => i.product.variantId === variantId ? { ...i, quantity: Math.min(qty, i.product.stock) } : i));
   };
   const clearCart = () => setCart([]);
   const cartCount = cart.reduce((s, i) => s + i.quantity, 0);
@@ -129,7 +163,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return true;
   };
 
-  const logout = () => { authService.logout(); setCurrentUser(null); };
+  const logout = () => { authService.logout(); window.location.assign('/home'); };
+  const refreshUser = () => authService.getCurrentUser().then(setCurrentUser);
+  const cancelOrder = async (id: string) => {
+    const updated = await ordersService.cancelOrder(id);
+    setOrders(prev => prev.map(o => (o.id === id ? updated : o)));
+  };
   const clearAuthError = () => setAuthError(null);
 
   return (
@@ -138,7 +177,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       cartCount, cartTotal, toggleFavorite, isFavorite,
       searchHistory, addSearch,
       products, categories, catalogLoading,
-      orders, placeOrder,
+      orders, placeOrder, cancelOrder, refreshUser,
       currentUser, authLoading, authError, login, register, logout, clearAuthError,
     }}>
       {children}

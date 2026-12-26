@@ -3,17 +3,18 @@ import { useNavigate, useParams } from 'react-router';
 import { useStore } from '../context/StoreContext';
 import ProductCarousel from '../components/ProductCarousel';
 import * as catalogService from '../services/catalog.service';
-import { formatPrice, FREE_SHIPPING_THRESHOLD, type Product } from '../data/products';
-import { placeholderRating } from '../utils/rating';
+import { useFreeFrom } from '../hooks/useShipping';
+import { formatPrice, type Product } from '../data/products';
 import {
   ArrowLeft, Heart, Plus, Minus, Truck, Shield, RotateCcw, Check, ChevronRight,
-  ShoppingCart, Star,
+  ShoppingCart,
 } from '../components/Icons';
 
 export default function ProductDetail() {
   const navigate = useNavigate();
   const { productId } = useParams();
   const { products, addToCart, toggleFavorite, isFavorite } = useStore();
+  const freeFrom = useFreeFrom();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
@@ -37,17 +38,15 @@ export default function ProductDetail() {
   if (!product) return (
     <div className="max-w-7xl mx-auto px-6 py-20 text-center text-gray-400">
       <p className="text-lg">Producto no encontrado</p>
-      <button onClick={() => navigate('/categories')} className="mt-4 text-sm text-[#C84B11] hover:underline">
+      <button onClick={() => navigate('/categories')} className="mt-4 text-sm text-[#0F2A5F] hover:underline">
         Volver al catálogo
       </button>
     </div>
   );
 
   const fav = isFavorite(product.id);
-  const images = product.images || [product.image];
+  const images = product.images?.length ? product.images : [product.image];
   const related = products.filter(p => p.categoryId === product.categoryId && p.id !== product.id).slice(0, 4);
-  const { stars, count } = placeholderRating(product.id);
-  const fullStars = Math.round(stars);
 
   // Si el producto tiene varias presentaciones (talla/tamaño), la seleccionada
   // manda sobre precio/stock; con una sola variante (el caso actual del
@@ -78,7 +77,7 @@ export default function ProductDetail() {
 
   return (
     <div className="bg-white">
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 py-8">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-1.5 text-xs text-gray-400 mb-8">
           <button onClick={() => navigate('/home')} className="hover:text-gray-700">Inicio</button>
@@ -88,7 +87,7 @@ export default function ProductDetail() {
           <span className="text-gray-700 truncate max-w-[200px]">{product.name}</span>
         </nav>
 
-        <div className="grid lg:grid-cols-2 gap-16 mb-16">
+        <div className="grid lg:grid-cols-2 gap-8 lg:gap-16 mb-16">
           {/* Gallery */}
           <div>
             <div className="relative aspect-square bg-gray-50 border border-gray-100 overflow-hidden mb-3">
@@ -109,7 +108,7 @@ export default function ProductDetail() {
                     key={i}
                     onClick={() => setActiveImg(i)}
                     className={`w-16 h-16 border overflow-hidden transition-colors ${
-                      i === activeImg ? 'border-[#0B2D6B]' : 'border-gray-200 hover:border-gray-400'
+                      i === activeImg ? 'border-[#16203A]' : 'border-gray-200 hover:border-gray-400'
                     }`}
                   >
                     <img src={img} alt="" className="w-full h-full object-cover" />
@@ -122,31 +121,26 @@ export default function ProductDetail() {
           {/* Info */}
           <div>
             <p className="text-xs text-gray-400 uppercase tracking-widest font-semibold mb-2">{product.brand}</p>
-            <h1 className="text-3xl font-bold text-[#0B2D6B] leading-tight mb-3" style={{ fontFamily: 'Outfit, sans-serif' }}>
+            <h1 className="text-3xl font-bold text-[#16203A] leading-tight mb-3">
               {product.name}
             </h1>
 
-            {/* Rating */}
-            <div className="flex items-center gap-2 mb-4">
-              <div className="flex items-center gap-0.5">
-                {[0, 1, 2, 3, 4].map(i => <Star key={i} size={16} filled={i < fullStars} />)}
-              </div>
-              <span className="text-sm text-gray-400">({count} opiniones)</span>
-            </div>
-
             {/* Price + badges */}
             <div className="flex flex-wrap items-center gap-3 mb-6 pb-6 border-b border-gray-100">
-              <span className="text-4xl font-bold text-[#0B2D6B]" style={{ fontFamily: 'Outfit, sans-serif' }}>
-                {formatPrice(displayPrice)}
-              </span>
-              {displayOriginalPrice && (
-                <span className="text-lg text-gray-400 line-through">{formatPrice(displayOriginalPrice)}</span>
+              {displayOriginalPrice && displayOriginalPrice > displayPrice ? (
+                <div className="w-full rounded-xl bg-emerald-50 p-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="rounded-lg bg-emerald-600 px-3 py-1.5 text-lg font-bold text-white">−{displayDiscount}%</span>
+                    <span className="text-4xl font-bold text-emerald-700 md:text-5xl">{formatPrice(displayPrice)}</span>
+                  </div>
+                  <p className="mt-2 text-sm text-gray-600">
+                    Antes <span className="line-through">{formatPrice(displayOriginalPrice)}</span>
+                    <span className="ml-2 text-base font-bold text-emerald-700">Ahorras {formatPrice(displayOriginalPrice - displayPrice)}</span>
+                  </p>
+                </div>
+              ) : (
+                <span className="text-4xl font-bold text-[#16203A]">{formatPrice(displayPrice)}</span>
               )}
-              {displayDiscount ? (
-                <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">
-                  -{displayDiscount}%
-                </span>
-              ) : null}
               <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${
                 displayStock > 10 ? 'bg-emerald-50 text-emerald-700' : displayStock > 0 ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-600'
               }`}>
@@ -165,11 +159,11 @@ export default function ProductDetail() {
             {/* Features */}
             {product.features.length > 0 && (
               <div className="mb-6">
-                <p className="text-sm font-bold text-[#0B2D6B] mb-2.5">Características</p>
+                <p className="text-sm font-bold text-[#16203A] mb-2.5">Características</p>
                 <ul className="space-y-2">
                   {product.features.map(f => (
                     <li key={f} className="flex items-start gap-2.5 text-sm text-gray-600">
-                      <span className="text-[#1976E8] mt-0.5 flex-shrink-0"><Check size={14} /></span>
+                      <span className="text-[#0F2A5F] mt-0.5 flex-shrink-0"><Check size={14} /></span>
                       {f}
                     </li>
                   ))}
@@ -180,16 +174,16 @@ export default function ProductDetail() {
             {/* Size / presentation selector — solo si el producto tiene más de una variante */}
             {variants.length > 1 && (
               <div className="mb-6">
-                <p className="text-sm font-bold text-[#0B2D6B] mb-2.5">Tamaño:</p>
+                <p className="text-sm font-bold text-[#16203A] mb-2.5">Tamaño:</p>
                 <div className="flex flex-wrap gap-2">
                   {variants.map(v => (
                     <button
                       key={v.id}
-                      onClick={() => setSelectedVariantId(v.id)}
+                      onClick={() => { setSelectedVariantId(v.id); setQty(1); }}
                       className={`px-4 py-2 rounded-lg border text-sm font-semibold transition-colors ${
                         v.id === activeVariant?.id
-                          ? 'bg-[#1976E8] border-[#1976E8] text-white'
-                          : 'bg-white border-gray-200 text-gray-700 hover:border-[#1976E8]'
+                          ? 'bg-[#0F2A5F] border-[#0F2A5F] text-white'
+                          : 'bg-white border-gray-200 text-gray-700 hover:border-[#0F2A5F]'
                       }`}
                     >
                       {v.presentation}
@@ -210,7 +204,7 @@ export default function ProductDetail() {
                 </button>
                 <span className="w-10 text-center font-semibold text-sm">{qty}</span>
                 <button
-                  onClick={() => setQty(q => Math.min(displayStock, q + 1))}
+                  onClick={() => setQty(q => Math.max(1, Math.min(displayStock, q + 1)))}
                   className="w-10 h-10 flex items-center justify-center text-gray-500 hover:bg-gray-50 transition-colors rounded-r-full"
                 >
                   <Plus size={14} />
@@ -219,8 +213,9 @@ export default function ProductDetail() {
 
               <button
                 onClick={handleAdd}
-                className={`flex-1 h-11 rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-colors ${
-                  added ? 'bg-emerald-600 text-white' : 'bg-[#1976E8] text-white hover:bg-[#125fc0]'
+                disabled={displayStock <= 0}
+                className={`flex-1 h-11 rounded-full disabled:opacity-40 font-bold text-sm flex items-center justify-center gap-2 transition-colors ${
+                  added ? 'bg-emerald-600 text-white' : 'bg-[#0F2A5F] text-white hover:bg-[#0A1D45]'
                 }`}
               >
                 <ShoppingCart size={16} />
@@ -230,7 +225,8 @@ export default function ProductDetail() {
 
             <button
               onClick={handleBuyNow}
-              className="w-full h-11 rounded-full border-2 border-[#1976E8] text-[#1976E8] font-bold text-sm hover:bg-[#1976E8] hover:text-white transition-colors mb-6"
+              disabled={displayStock <= 0}
+              className="w-full h-11 rounded-full border-2 border-[#0F2A5F] text-[#0F2A5F] font-bold text-sm hover:bg-[#0F2A5F] hover:text-white transition-colors mb-6 disabled:opacity-40"
             >
               Comprar ahora
             </button>
@@ -238,12 +234,12 @@ export default function ProductDetail() {
             {/* Trust */}
             <div className="border border-gray-100 rounded-xl divide-y divide-gray-100">
               {[
-                { icon: <Truck size={15} />, text: `Envío gratis en compras mayores a ${formatPrice(FREE_SHIPPING_THRESHOLD)}` },
-                { icon: <Shield size={15} />, text: 'Compra segura con protección SSL' },
-                { icon: <RotateCcw size={15} />, text: 'Devoluciones gratuitas hasta 30 días' },
+                { icon: <Truck size={15} />, text: freeFrom ? `Envío gratis en compras desde ${formatPrice(freeFrom)}` : 'Envíos a domicilio o recoge en tienda' },
+                { icon: <Shield size={15} />, text: 'Compra segura' },
+                { icon: <RotateCcw size={15} />, text: 'Devoluciones hasta 30 días' },
               ].map(({ icon, text }) => (
                 <div key={text} className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-500">
-                  <span className="text-[#1976E8]">{icon}</span>
+                  <span className="text-[#0F2A5F]">{icon}</span>
                   {text}
                 </div>
               ))}
@@ -254,7 +250,7 @@ export default function ProductDetail() {
         {/* Related */}
         {related.length > 0 && (
           <section className="border-t border-gray-100 pt-12">
-            <h2 className="text-xl font-bold text-gray-900 mb-6" style={{ fontFamily: 'Outfit, sans-serif' }}>
+            <h2 className="text-xl font-bold text-gray-900 mb-6">
               También te puede interesar
             </h2>
             <ProductCarousel products={related} />

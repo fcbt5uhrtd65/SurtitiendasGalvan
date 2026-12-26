@@ -43,4 +43,4 @@ class PaymentAccountViewSet(SoftDeleteModelViewSet):
     serializer_class = PaymentAccountSerializer
     filterset_class = PaymentAccountFilter
     permission_classes = [IsAccounting]
-    http_method_names = ['get', 'post', 'delete', 'head', 'options']
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']

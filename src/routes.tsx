@@ -9,6 +9,7 @@ import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import OrderConfirmed from './pages/OrderConfirmed';
 import Account from './pages/Account';
+import Profile from './pages/Profile';
 import Orders from './pages/Orders';
 import Favorites from './pages/Favorites';
 import Addresses from './pages/Addresses';
@@ -27,12 +28,25 @@ import AdminProducts from './pages/admin/Products';
 import AdminOrders from './pages/admin/Orders';
 import Customers from './pages/admin/Customers';
 import AdminEmployees from './pages/admin/Employees';
+import AdminDocuments from './pages/admin/Documents';
 import AdminPaymentAccounts from './pages/admin/PaymentAccounts';
+import HrLayout from './pages/admin/hr/HrLayout';
+import HrEmployees from './pages/admin/hr/Employees';
+import HrRequests from './pages/admin/hr/Requests';
+import HrCalendar from './pages/admin/hr/Calendar';
+import HrPayslips from './pages/admin/hr/Payslips';
+import HrOrgChart from './pages/admin/hr/OrgChart';
+import HrPolicies from './pages/admin/hr/Policies';
+import HrPortal from './pages/admin/hr/Portal';
+import { Catalogs, Sedes } from './pages/admin/hr/Setup';
+import NotFound from './pages/NotFound';
+import AdminShipping from './pages/admin/Shipping';
 
 export const router = createBrowserRouter([
   {
     path: '/',
     Component: Layout,
+    ErrorBoundary: NotFound,
     children: [
       { index: true, Component: Home },
       { path: 'home', Component: Home },
@@ -45,6 +59,7 @@ export const router = createBrowserRouter([
       { path: 'checkout', Component: Checkout },
       { path: 'order-confirmed', Component: OrderConfirmed },
       { path: 'account', Component: Account },
+      { path: 'profile', Component: Profile },
       { path: 'orders', Component: Orders },
       { path: 'favorites', Component: Favorites },
       { path: 'addresses', Component: Addresses },
@@ -56,18 +71,38 @@ export const router = createBrowserRouter([
       { path: 'login', Component: Login },
       { path: 'register', Component: Register },
       { path: 'reset-password', Component: ResetPassword },
+      { path: '*', Component: NotFound },
     ],
   },
   { path: '/admin', Component: AdminLogin },
   {
     path: '/admin',
     Component: AdminLayout,
+    ErrorBoundary: NotFound,
     children: [
       { path: 'dashboard', Component: Dashboard },
       { path: 'products', Component: AdminProducts },
       { path: 'orders', Component: AdminOrders },
+      { path: 'shipping', Component: AdminShipping },
       { path: 'customers', Component: Customers },
-      { path: 'employees', Component: AdminEmployees },
+      { path: 'documents', Component: AdminDocuments },
+      { path: 'portal', Component: HrPortal },
+      {
+        path: 'rrhh',
+        Component: HrLayout,
+        children: [
+          { index: true, Component: HrEmployees },
+          { path: 'empleados', Component: HrEmployees },
+          { path: 'solicitudes', Component: HrRequests },
+          { path: 'calendario', Component: HrCalendar },
+          { path: 'volantes', Component: HrPayslips },
+          { path: 'organigrama', Component: HrOrgChart },
+          { path: 'normativa', element: <HrPolicies /> },
+          { path: 'sedes', Component: Sedes },
+          { path: 'catalogos', Component: Catalogs },
+          { path: 'accesos', Component: AdminEmployees },
+        ],
+      },
       { path: 'cuentas-cobro', Component: AdminPaymentAccounts },
     ],
   },

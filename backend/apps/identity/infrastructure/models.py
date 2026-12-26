@@ -12,6 +12,7 @@ class Role(models.Model):
         CLIENTE = 'CLIENTE', 'Cliente'
         VENDEDOR = 'VENDEDOR', 'Vendedor'
         CONTABILIDAD = 'CONTABILIDAD', 'Contabilidad'
+        EMPLEADO = 'EMPLEADO', 'Empleado'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=20, choices=Name.choices, unique=True)
@@ -26,6 +27,9 @@ class Role(models.Model):
 class UserManager(BaseUserManager):
     def get_queryset(self):
         return super().get_queryset().filter(deleted_at__isnull=True)
+
+    def get_by_natural_key(self, email):
+        return self.filter(email=email).first() or self.get(email__iexact=email)
 
     def create_user(self, email: str, password: str | None = None, **extra_fields):
         if not email:

@@ -70,7 +70,7 @@ async function refreshAccessToken(): Promise<string | null> {
     return null;
   }
   const data = await response.json();
-  setTokens(data.access, refresh);
+  setTokens(data.access, data.refresh ?? refresh);
   return data.access as string;
 }
 
@@ -81,7 +81,8 @@ interface ApiFetchOptions extends RequestInit {
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
   const { auth = true, headers, ...rest } = options;
   const buildHeaders = (): HeadersInit => {
-    const base: Record<string, string> = { 'Content-Type': 'application/json' };
+    // Con FormData el navegador pone el Content-Type (incluye el separador de las partes).
+    const base: Record<string, string> = rest.body instanceof FormData ? {} : { 'Content-Type': 'application/json' };
     if (auth) {
       const { access } = getTokens();
       if (access) base.Authorization = `Bearer ${access}`;
@@ -116,4 +117,24 @@ function extractFirstFieldError(body: unknown): string | null {
     if (typeof value === 'string') return value;
   }
   return null;
+}
+
+/** Descarga un archivo protegido (con la sesión) para verlo o guardarlo. */
+export async function apiBlob(path: string): Promise<Blob> {
+  const request = () => safeFetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${getTokens().access}` } });
+  let response = await request();
+  if (response.status === 401 && (await refreshAccessToken())) response = await request();
+  if (!response.ok) throw new ApiError(response.status, 'No se pudo abrir el archivo.');
+  return response.blob();
+}
+
+/** Recorre todas las páginas de un listado (el backend entrega máximo 100 por página). */
+export async function apiFetchAll<T>(path: string, options: ApiFetchOptions = {}): Promise<T[]> {
+  const results: T[] = [];
+  const separator = path.includes('?') ? '&' : '?';
+  for (let page = 1; ; page++) {
+    const data = await apiFetch<{ results: T[]; next?: string | null }>(`${path}${separator}page_size=100&page=${page}`, options);
+    results.push(...data.results);
+    if (!data.next) return results;
+  }
 }

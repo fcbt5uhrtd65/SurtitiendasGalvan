@@ -31,6 +31,8 @@ react(),
       },
     },
     server: {
+      // Fotos subidas desde el panel (las sirve el backend).
+      proxy: { '/media': 'http://localhost:8000' },
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,

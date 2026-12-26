@@ -15,7 +15,7 @@ export default function MobileNav() {
 
   return (
     <nav
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-gray-200 flex items-stretch h-16"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-bone border-t border-line flex items-stretch h-16"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       {items.map(item => (
@@ -25,14 +25,14 @@ export default function MobileNav() {
           end={item.end}
           className={({ isActive }) =>
             `flex-1 flex flex-col items-center justify-center gap-0.5 outline-none ${
-              isActive ? 'text-[#1976E8]' : 'text-gray-400'
+              isActive ? 'text-navy' : 'text-stone'
             }`
           }
         >
           <span className="relative">
             {item.icon}
             {!!item.badge && (
-              <span className="absolute -top-1.5 -right-2 bg-[#F4C20D] text-[#0B2D6B] text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center leading-none">
+              <span className="absolute -top-1.5 -right-2 bg-brand-red text-bone text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center leading-none">
                 {item.badge > 9 ? '9+' : item.badge}
               </span>
             )}

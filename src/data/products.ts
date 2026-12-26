@@ -24,6 +24,11 @@ export interface Product {
   description: string;
   features: string[];
   stock: number;
+  /** false = oculto en la tienda (solo lo ve el personal). */
+  isActive?: boolean;
+  sku?: string;
+  /** Promedio de reseñas reales (1–5). El backend todavía no lo envía. */
+  rating?: number;
   variants?: ProductVariantOption[];
 }
 
@@ -39,10 +44,7 @@ export interface Category {
 export const getCategoryCount = (categoryId: string, list: Product[]) =>
   list.filter(p => p.categoryId === categoryId).length;
 
-// Fixed end date for flash sale countdown (end of day Sep 30 2026)
-export const FLASH_SALE_END = new Date('2026-09-30T23:59:59').getTime();
 
-export const FREE_SHIPPING_THRESHOLD = 80000;
 
 export const formatPrice = (price: number) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(price);

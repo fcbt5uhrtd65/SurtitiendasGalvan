@@ -1,281 +1,192 @@
-import { useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import FilterPanel, { applyFilters, EMPTY_FILTERS, type Filters } from '../components/FilterPanel';
+import OfferBanners from '../components/OfferBanners';
+import HomeHero from '../components/HomeHero';
 import ProductCard from '../components/ProductCard';
+import { X } from '../components/Icons';
 import { useStore } from '../context/StoreContext';
-import { formatPrice, getCategoryCount } from '../data/products';
-import { ChevronRight, ChevronDown, Search, Layers, Tag, Coins, RotateCcw } from '../components/Icons';
+import { formatPrice } from '../data/products';
 
-type SortKey = 'popular' | 'price-asc' | 'price-desc' | 'newest';
-type PriceFilter = 'all' | 20000 | 50000 | 100000 | 'custom';
+type SortKey = 'relevance' | 'price-asc' | 'price-desc' | 'newest';
 
-const PRICE_LIMIT = 200000;
-const VISIBLE_CATEGORY_ROWS = 8;
-
-function FilterCard({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
-  const [open, setOpen] = useState(true);
-  return (
-    <div className="border border-gray-100 rounded-2xl bg-white shadow-sm overflow-hidden">
-      <button
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-gray-50 transition-colors"
-      >
-        <span className="flex items-center gap-2.5 text-sm font-bold text-[#0B2D6B]">
-          <span className="w-7 h-7 rounded-lg bg-[#EAF2FF] text-[#1976E8] flex items-center justify-center flex-shrink-0">{icon}</span>
-          {title}
-        </span>
-        <span className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}>
-          <ChevronDown size={16} />
-        </span>
-      </button>
-      {open && <div className="px-4 pb-4">{children}</div>}
-    </div>
-  );
-}
+const SORT_OPTIONS: { key: SortKey; label: string }[] = [
+  { key: 'relevance', label: 'Relevancia' },
+  { key: 'price-asc', label: 'Precio: menor a mayor' },
+  { key: 'price-desc', label: 'Precio: mayor a menor' },
+  { key: 'newest', label: 'Novedades' },
+];
 
 export default function ProductList() {
-  const navigate = useNavigate();
   const { categoryId } = useParams();
+  // La key reinicia los filtros al cambiar de categoría (marcas y precios cambian).
+  return <Catalog key={categoryId ?? 'all'} categoryId={categoryId} />;
+}
+
+function Catalog({ categoryId }: { categoryId?: string }) {
+  const navigate = useNavigate();
   const { products, categories, catalogLoading } = useStore();
-  const [sort, setSort] = useState<SortKey>('popular');
-  const [onSaleOnly, setOnSaleOnly] = useState(false);
-  const [newOnly, setNewOnly] = useState(false);
-  const [priceFilter, setPriceFilter] = useState<PriceFilter>('all');
-  const [customMin, setCustomMin] = useState(0);
-  const [customMax, setCustomMax] = useState(PRICE_LIMIT);
-  const [categorySearch, setCategorySearch] = useState('');
-  const [showAllCategories, setShowAllCategories] = useState(false);
+  const [sort, setSort] = useState<SortKey>('relevance');
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawerOpen(false); };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+  }, [drawerOpen]);
 
   const isOffers = categoryId === 'ofertas';
   const category = categories.find(c => c.slug === categoryId);
+  const title = isOffers ? 'En oferta' : (category?.name ?? 'Toda la colección');
+  const base = products.filter(p => (isOffers ? p.isOnSale : !categoryId || p.categoryId === categoryId));
 
-  let filtered = products.filter(p =>
-    isOffers ? p.isOnSale : (!categoryId || p.categoryId === categoryId)
-  );
-  if (onSaleOnly) filtered = filtered.filter(p => p.isOnSale);
-  if (newOnly)    filtered = filtered.filter(p => p.isNew);
-  if (priceFilter === 'custom') filtered = filtered.filter(p => p.price >= customMin && p.price <= customMax);
-  else if (priceFilter !== 'all') filtered = filtered.filter(p => p.price <= priceFilter);
-
-  const sorted = [...filtered].sort((a, b) => {
-    if (sort === 'price-asc')  return a.price - b.price;
+  const results = applyFilters(base, filters).sort((a, b) => {
+    if (sort === 'price-asc') return a.price - b.price;
     if (sort === 'price-desc') return b.price - a.price;
-    if (sort === 'newest')     return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0);
-    return (b.isBestSeller ? 1 : 0) - (a.isBestSeller ? 1 : 0);
+    if (sort === 'newest') return Number(!!b.isNew) - Number(!!a.isNew);
+    return Number(!!b.isBestSeller) - Number(!!a.isBestSeller);
   });
 
-  const sortOptions: { key: SortKey; label: string }[] = [
-    { key: 'popular',    label: 'Más vendidos' },
-    { key: 'price-asc',  label: 'Precio: menor a mayor' },
-    { key: 'price-desc', label: 'Precio: mayor a menor' },
-    { key: 'newest',     label: 'Más recientes' },
+  const set = (changes: Partial<Filters>) => setFilters({ ...filters, ...changes });
+  const chips = [
+    ...(category || isOffers ? [{ label: title, remove: () => navigate('/products') }] : []),
+    ...filters.brands.map(brand => ({ label: brand, remove: () => set({ brands: filters.brands.filter(b => b !== brand) }) })),
+    ...(filters.price ? [{ label: `${formatPrice(filters.price[0])} – ${formatPrice(filters.price[1])}`, remove: () => set({ price: null }) }] : []),
+    ...(filters.minRating !== null ? [{ label: `${filters.minRating} estrellas o más`, remove: () => set({ minRating: null }) }] : []),
+    ...(filters.inStock ? [{ label: 'Disponibles', remove: () => set({ inStock: false }) }] : []),
+    ...(filters.onSale ? [{ label: 'En oferta', remove: () => set({ onSale: false }) }] : []),
   ];
 
-  const categoryRows = useMemo(() => {
-    const rows = [
-      { slug: null as string | null, label: 'Todos los productos', count: products.length, active: !categoryId },
-      { slug: 'ofertas', label: 'Ofertas', count: products.filter(p => p.isOnSale).length, active: isOffers },
-      ...categories.map(cat => ({
-        slug: cat.slug, label: cat.name, count: getCategoryCount(cat.slug, products), active: categoryId === cat.slug,
-      })),
-    ];
-    if (!categorySearch.trim()) return rows;
-    const term = categorySearch.trim().toLowerCase();
-    return rows.filter(r => r.label.toLowerCase().includes(term));
-  }, [categories, products, categoryId, isOffers, categorySearch]);
-
-  const visibleCategoryRows = showAllCategories ? categoryRows : categoryRows.slice(0, VISIBLE_CATEGORY_ROWS);
-
-  const hasActiveFilters = onSaleOnly || newOnly || priceFilter !== 'all';
-  const clearFilters = () => { setOnSaleOnly(false); setNewOnly(false); setPriceFilter('all'); setCustomMin(0); setCustomMax(PRICE_LIMIT); };
-
   if (catalogLoading) {
-    return <div className="py-24 text-center text-sm text-gray-400">Cargando productos…</div>;
+    return <div className="py-24 text-center text-sm text-stone">Cargando productos…</div>;
   }
 
+  const panel = (
+    <FilterPanel
+      categories={categories}
+      products={products}
+      base={base}
+      activeSlug={categoryId}
+      filters={filters}
+      onChange={setFilters}
+    />
+  );
+
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-1.5 text-xs text-gray-400 mb-8">
-        <button onClick={() => navigate('/home')} className="hover:text-gray-700 transition-colors">Inicio</button>
-        <ChevronRight size={12} />
-        <button onClick={() => navigate('/categories')} className="hover:text-gray-700 transition-colors">Categorías</button>
-        {category && (
-          <>
-            <ChevronRight size={12} />
-            <span className="text-gray-700 font-medium">{category.name}</span>
-          </>
-        )}
-      </nav>
+    <div className="mx-auto max-w-7xl px-4 py-8 md:px-6 md:py-12">
+      {isOffers ? (
+        <>
+          <h1 className="sr-only">{title}</h1>
+          <div className="-mx-4 -mt-4 mb-10 md:-mx-6 md:-mt-6"><HomeHero offersOnly /></div>
+          <div className="-mx-4 mb-8 md:-mx-6"><OfferBanners bare ownOnly /></div>
+        </>
+      ) : (
+        <>
+          <nav className="mb-4 flex gap-2 text-xs text-stone">
+            <Link to="/home" className="hover:text-ink">Inicio</Link>
+            <span>/</span>
+            <span className="text-ink">{title}</span>
+          </nav>
+          <h1 className="mb-8 text-4xl text-ink md:text-5xl">{title}</h1>
+        </>
+      )}
 
-      <div className="flex gap-8">
-        {/* Sidebar */}
-        <aside className="w-64 flex-shrink-0 hidden lg:block">
-          <div className="sticky top-36 space-y-4">
-            <FilterCard icon={<Layers size={16} />} title="Categorías">
-              <div className="relative mb-3">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><Search size={14} /></span>
-                <input
-                  value={categorySearch}
-                  onChange={e => setCategorySearch(e.target.value)}
-                  placeholder="Buscar categorías…"
-                  className="w-full pl-9 pr-3 py-2 text-sm bg-gray-50 border border-gray-100 rounded-lg outline-none focus:border-[#1976E8] transition-colors"
-                />
-              </div>
-              <div className="space-y-1">
-                {visibleCategoryRows.map(row => (
-                  <label
-                    key={row.slug ?? 'all'}
-                    className={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg cursor-pointer transition-colors ${
-                      row.active ? 'bg-[#EAF2FF]' : 'hover:bg-gray-50'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={row.active}
-                      onChange={() => navigate(row.slug ? `/categories/${row.slug}` : '/products')}
-                      className="w-4 h-4 accent-[#1976E8] rounded flex-shrink-0"
-                    />
-                    <span className={`flex-1 min-w-0 truncate text-sm ${row.active ? 'text-[#1976E8] font-semibold' : 'text-gray-600'}`}>
-                      {row.label}
-                    </span>
-                    <span className={`text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${
-                      row.active ? 'bg-white text-[#1976E8]' : 'bg-gray-100 text-gray-500'
-                    }`}>
-                      {row.count}
-                    </span>
-                  </label>
-                ))}
-              </div>
-              {categoryRows.length > VISIBLE_CATEGORY_ROWS && (
-                <button
-                  onClick={() => setShowAllCategories(v => !v)}
-                  className="flex items-center gap-1.5 text-xs font-semibold text-[#1976E8] hover:underline mt-2"
-                >
-                  {showAllCategories ? '− Ver menos categorías' : '+ Ver más categorías'}
-                </button>
-              )}
-            </FilterCard>
+      <div className="flex gap-10">
+        <aside className="hidden w-60 flex-shrink-0 lg:block">{panel}</aside>
 
-            <FilterCard icon={<Tag size={16} />} title="Estado">
-              <div className="space-y-2">
-                <label className="flex items-center gap-2.5 cursor-pointer group">
-                  <input type="checkbox" checked={onSaleOnly} onChange={e => setOnSaleOnly(e.target.checked)}
-                    className="w-4 h-4 accent-[#1976E8] rounded" />
-                  <span className="text-sm text-gray-600 group-hover:text-gray-900 transition-colors">En descuento</span>
-                </label>
-                <label className="flex items-center gap-2.5 cursor-pointer group">
-                  <input type="checkbox" checked={newOnly} onChange={e => setNewOnly(e.target.checked)}
-                    className="w-4 h-4 accent-[#1976E8] rounded" />
-                  <span className="text-sm text-gray-600 group-hover:text-gray-900 transition-colors">Nuevo ingreso</span>
-                </label>
-              </div>
-            </FilterCard>
-
-            <FilterCard icon={<Coins size={16} />} title="Precio máximo">
-              <div className="space-y-2">
-                {([
-                  { key: 'all', label: 'Todos' },
-                  { key: 20000, label: 'Hasta $20.000' },
-                  { key: 50000, label: 'Hasta $50.000' },
-                  { key: 100000, label: 'Hasta $100.000' },
-                  { key: 'custom', label: 'Personalizar rango' },
-                ] as const).map(opt => (
-                  <label key={opt.key} className="flex items-center gap-2.5 cursor-pointer group">
-                    <input type="radio" name="price" checked={priceFilter === opt.key}
-                      onChange={() => setPriceFilter(opt.key)} className="accent-[#1976E8]" />
-                    <span className="text-sm text-gray-600 group-hover:text-gray-900 transition-colors">{opt.label}</span>
-                  </label>
-                ))}
-              </div>
-
-              {priceFilter === 'custom' && (
-                <div className="mt-4 pt-4 border-t border-gray-100">
-                  <div className="flex items-center gap-2 mb-4">
-                    <div className="flex-1 flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5">
-                      <span className="text-xs text-gray-400">$</span>
-                      <input type="number" min={0} max={customMax} value={customMin}
-                        onChange={e => setCustomMin(Math.min(Number(e.target.value) || 0, customMax - 1000))}
-                        className="w-full text-sm bg-transparent outline-none" />
-                    </div>
-                    <span className="text-gray-300">–</span>
-                    <div className="flex-1 flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5">
-                      <span className="text-xs text-gray-400">$</span>
-                      <input type="number" min={customMin} max={PRICE_LIMIT} value={customMax}
-                        onChange={e => setCustomMax(Math.max(Number(e.target.value) || 0, customMin + 1000))}
-                        className="w-full text-sm bg-transparent outline-none" />
-                    </div>
-                  </div>
-                  <div className="relative h-4">
-                    <div className="absolute top-1/2 -translate-y-1/2 w-full h-1.5 bg-gray-200 rounded-full" />
-                    <div
-                      className="absolute top-1/2 -translate-y-1/2 h-1.5 bg-[#1976E8] rounded-full"
-                      style={{
-                        left: `${(customMin / PRICE_LIMIT) * 100}%`,
-                        right: `${100 - (customMax / PRICE_LIMIT) * 100}%`,
-                      }}
-                    />
-                    <input
-                      type="range" min={0} max={PRICE_LIMIT} step={1000} value={customMin}
-                      onChange={e => setCustomMin(Math.min(Number(e.target.value), customMax - 1000))}
-                      className="range-thumb absolute top-1/2 -translate-y-1/2 left-0 w-full h-1.5 pointer-events-none"
-                    />
-                    <input
-                      type="range" min={0} max={PRICE_LIMIT} step={1000} value={customMax}
-                      onChange={e => setCustomMax(Math.max(Number(e.target.value), customMin + 1000))}
-                      className="range-thumb absolute top-1/2 -translate-y-1/2 left-0 w-full h-1.5 pointer-events-none"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-gray-400 mt-2">
-                    <span>{formatPrice(customMin)}</span>
-                    <span>{formatPrice(customMax)}</span>
-                  </div>
-                </div>
-              )}
-            </FilterCard>
-
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-3 border-y border-line py-3">
             <button
-              onClick={clearFilters}
-              disabled={!hasActiveFilters}
-              className="w-full flex items-center justify-center gap-2 text-sm font-bold text-[#1976E8] bg-[#EAF2FF] hover:bg-[#dbe9fd] disabled:opacity-40 disabled:hover:bg-[#EAF2FF] rounded-full py-3 transition-colors"
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="text-xs font-medium uppercase tracking-[0.16em] text-ink lg:hidden"
             >
-              <RotateCcw size={14} /> Limpiar filtros
+              Filtrar{chips.length > 0 && ` (${chips.length})`}
             </button>
-          </div>
-        </aside>
-
-        {/* Main */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h1 className="text-lg font-bold text-gray-900" style={{ fontFamily: 'Outfit, sans-serif' }}>
-                {isOffers ? 'Ofertas y descuentos' : (category?.name ?? 'Todos los productos')}
-              </h1>
-              <p className="text-xs text-gray-400 mt-0.5">{sorted.length} resultado{sorted.length !== 1 ? 's' : ''}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-500 hidden sm:block">Ordenar:</span>
+            <p className="hidden text-sm text-stone sm:block">{results.length} producto{results.length !== 1 ? 's' : ''}</p>
+            <label className="flex items-center gap-2 text-sm text-stone">
+              <span className="hidden sm:inline">Ordenar por</span>
               <select
                 value={sort}
                 onChange={e => setSort(e.target.value as SortKey)}
-                className="border border-gray-200 text-sm px-3 py-2 outline-none focus:border-gray-400 bg-white rounded-md"
+                aria-label="Ordenar por"
+                className="bg-transparent text-sm text-ink outline-none focus-visible:ring-1 focus-visible:ring-navy"
               >
-                {sortOptions.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
+                {SORT_OPTIONS.map(o => <option key={o.key} value={o.key}>{o.label}</option>)}
               </select>
-            </div>
+            </label>
           </div>
 
-          {sorted.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
-              {sorted.map(p => <ProductCard key={p.id} product={p} />)}
+          {chips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-4">
+              {chips.map(chip => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={chip.remove}
+                  aria-label={`Quitar filtro ${chip.label}`}
+                  className="flex items-center gap-2 border border-line px-3 py-1.5 text-xs text-ink hover:border-ink"
+                >
+                  {chip.label}
+                  <X size={12} />
+                </button>
+              ))}
+              {chips.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => { setFilters(EMPTY_FILTERS); if (categoryId) navigate('/products'); }}
+                  className="text-xs text-stone underline hover:text-ink"
+                >
+                  Limpiar todo
+                </button>
+              )}
+            </div>
+          )}
+
+          {results.length > 0 ? (
+            <div className="grid grid-cols-2 gap-x-3 gap-y-10 pt-6 md:grid-cols-3 md:gap-x-4">
+              {results.map(p => <ProductCard key={p.id} product={p} />)}
             </div>
           ) : (
-            <div className="text-center py-32 text-gray-400">
-              <p className="font-semibold text-gray-600 text-base mb-2">Sin resultados para estos filtros</p>
-              <button onClick={clearFilters} className="text-sm text-[#1976E8] hover:underline mt-2">Limpiar filtros</button>
+            <div className="py-28 text-center">
+              <p className="font-serif text-2xl text-ink">No hay productos con estos filtros</p>
+              <button type="button" onClick={() => setFilters(EMPTY_FILTERS)} className="mt-3 text-sm text-navy underline">
+                Limpiar filtros
+              </button>
             </div>
           )}
         </div>
       </div>
+
+      {drawerOpen && (
+        <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Filtros">
+          <div className="absolute inset-0 bg-ink/40" onClick={() => setDrawerOpen(false)} />
+          <div className="absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col bg-bone">
+            <div className="flex items-center justify-between px-5 py-4">
+              <h2 className="text-2xl">Filtros</h2>
+              <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Cerrar filtros" className="p-2">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-5">{panel}</div>
+            <div className="border-t border-line p-4">
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="w-full bg-ink py-3.5 text-xs font-medium uppercase tracking-[0.18em] text-bone"
+              >
+                Ver {results.length} producto{results.length !== 1 ? 's' : ''}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -17,3 +17,7 @@ class TransicionEstadoInvalidaError(DomainError):
         super().__init__(f'No se puede cambiar el pedido de "{current}" a "{target}".')
         self.current = current
         self.target = target
+
+
+class EnvioNoDisponibleError(DomainError):
+    pass

@@ -1,272 +1,223 @@
 import { useNavigate } from 'react-router';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { btnPrimary, btnSecondary, card, PageHeader, usePdfPreview } from '../../components/admin';
 import { useAdmin } from '../../context/AdminContext';
 import { formatPrice } from '../../data/products';
 import { ORDER_STATUS_LABELS, ORDER_STATUS_VALUES, type OrderStatus } from '../../services/orders.service';
-import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, PieChart, Pie, Cell, Legend,
-} from 'recharts';
+import { localDate } from '../../utils/date';
+import { orderRef, salesReport } from '../../utils/salesPdf';
 
-const STATUS_LABELS = ORDER_STATUS_LABELS;
-const STATUS_COLORS: Record<OrderStatus, string> = {
-  PENDIENTE: 'bg-blue-100 text-blue-700 border-blue-200',
-  CONFIRMADO: 'bg-indigo-100 text-indigo-700 border-indigo-200',
-  EMPACADO: 'bg-amber-100 text-amber-700 border-amber-200',
-  ENVIADO: 'bg-purple-100 text-purple-700 border-purple-200',
-  ENTREGADO: 'bg-green-100 text-green-700 border-green-200',
-  CANCELADO: 'bg-red-100 text-red-600 border-red-200',
+const NAVY = '#0f2a5f';
+
+const STATUS_DOT: Record<OrderStatus, string> = {
+  PENDIENTE: 'bg-amber-500',
+  CONFIRMADO: 'bg-sky-500',
+  EMPACADO: 'bg-indigo-500',
+  ENVIADO: 'bg-violet-500',
+  ENTREGADO: 'bg-emerald-500',
+  CANCELADO: 'bg-red-500',
 };
-const PIE_COLORS = ['#1976E8', '#0B2D6B', '#F4C20D', '#00B894', '#8b5cf6', '#ef4444'];
 
-// Last 7 days labels
-function last7Days() {
-  return Array.from({ length: 7 }, (_, i) => {
+/** Fechas locales de `count` días, terminando hace `offset` días. */
+function dayRange(count: number, offset = 0) {
+  return Array.from({ length: count }, (_, i) => {
     const d = new Date();
-    d.setDate(d.getDate() - (6 - i));
-    return {
-      label: d.toLocaleDateString('es-CO', { weekday: 'short' }),
-      date: d.toISOString().slice(0, 10),
-    };
+    d.setDate(d.getDate() - offset - (count - 1 - i));
+    return { label: d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric' }), date: localDate(d) };
   });
 }
 
+function Stat({ label, value, note, trend }: {
+  label: string; value: string; note: string; trend?: number;
+}) {
+  return (
+    <div className="border-b border-r border-[#e8ebf2] px-5 py-4 xl:border-b-0">
+      <p className="text-[10px] uppercase tracking-[0.14em] text-stone">{label}</p>
+      <p className="mt-1 truncate text-xl font-semibold text-navy md:text-2xl">{value}</p>
+      <p className="mt-1 text-xs text-gray-500">
+        {trend !== undefined && (
+          <span className={`mr-1.5 font-semibold ${trend >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+            {trend >= 0 ? '▲' : '▼'} {Math.abs(trend)}%
+          </span>
+        )}
+        {note}
+      </p>
+    </div>
+  );
+}
+
+function CardTitle({ title, note, action, onAction }: { title: string; note?: string; action?: string; onAction?: () => void }) {
+  return (
+    <div className="flex items-start justify-between gap-3 px-5 pt-5">
+      <div>
+        <h2>{title}</h2>
+        {note && <p className="mt-0.5 text-xs text-gray-500">{note}</p>}
+      </div>
+      {action && <button onClick={onAction} className="whitespace-nowrap text-xs font-semibold text-[#0f2a5f] hover:underline">{action}</button>}
+    </div>
+  );
+}
+
+const Empty = ({ children }: { children: React.ReactNode }) => (
+  <p className="px-5 py-10 text-center text-sm text-gray-400">{children}</p>
+);
+
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { orders, customers, products } = useAdmin();
+  const { open, viewer } = usePdfPreview();
+  const { orders, customers, products, currentUser } = useAdmin();
 
-  const today = new Date().toISOString().slice(0, 10);
-  const days = last7Days();
+  const valid = orders.filter(o => o.status !== 'CANCELADO');
+  const sum = (list: typeof orders) => list.reduce((s, o) => s + o.total, 0);
 
-  // Revenue chart data from real orders
-  const chartData = days.map(({ label, date }) => {
-    const dayOrders = orders.filter(o => o.date === date && o.status !== 'CANCELADO');
-    return {
-      day: label,
-      ventas: dayOrders.reduce((s, o) => s + o.total, 0),
-      pedidos: dayOrders.length,
-    };
-  });
+  const week = dayRange(7);
+  const chart = week.map(({ label, date }) => ({ label, ventas: sum(valid.filter(o => o.date === date)) }));
+  const weekTotal = chart.reduce((s, d) => s + d.ventas, 0);
+  const previousDates = new Set(dayRange(7, 7).map(d => d.date));
+  const previousTotal = sum(valid.filter(o => previousDates.has(o.date)));
+  // Sin ventas en la semana anterior no hay con qué comparar.
+  const trend = previousTotal > 0 ? Math.round(((weekTotal - previousTotal) / previousTotal) * 100) : undefined;
 
-  const totalRevenue = orders.filter(o => o.status !== 'CANCELADO').reduce((s, o) => s + o.total, 0);
-  const todayOrders = orders.filter(o => o.date === today).length;
-  const pendingOrders = orders.filter(o => o.status === 'PENDIENTE' || o.status === 'CONFIRMADO' || o.status === 'EMPACADO');
-  const lowStockProducts = products.filter(p => p.stock > 0 && p.stock <= 5);
-  const outOfStock = products.filter(p => p.stock === 0).length;
+  const pending = orders.filter(o => o.status === 'PENDIENTE' || o.status === 'CONFIRMADO' || o.status === 'EMPACADO');
+  const lowStock = products.filter(p => p.isActive !== false && p.stock <= 5).sort((a, b) => a.stock - b.stock);
+  const recent = [...orders].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
 
-  // Order status breakdown for pie
-  const statusCounts = ORDER_STATUS_VALUES.map(s => ({
-    name: STATUS_LABELS[s],
-    value: orders.filter(o => o.status === s).length,
-  })).filter(s => s.value > 0);
+  const byStatus = ORDER_STATUS_VALUES.map(status => ({ status, count: orders.filter(o => o.status === status).length }));
+  const maxStatus = Math.max(1, ...byStatus.map(s => s.count));
 
-  // Top products by revenue
-  const productRevenue: Record<string, { name: string; revenue: number; qty: number }> = {};
-  orders.filter(o => o.status !== 'CANCELADO').forEach(o =>
-    o.items.forEach(item => {
-      if (!productRevenue[item.productId]) productRevenue[item.productId] = { name: item.name, revenue: 0, qty: 0 };
-      productRevenue[item.productId].revenue += item.price * item.qty;
-      productRevenue[item.productId].qty += item.qty;
-    })
-  );
-  const topProducts = Object.values(productRevenue).sort((a, b) => b.revenue - a.revenue).slice(0, 5);
+  const sold: Record<string, { name: string; revenue: number; qty: number }> = {};
+  valid.forEach(o => o.items.forEach(item => {
+    sold[item.productId] ??= { name: item.name, revenue: 0, qty: 0 };
+    sold[item.productId].revenue += item.price * item.qty;
+    sold[item.productId].qty += item.qty;
+  }));
+  const top = Object.values(sold).sort((a, b) => b.revenue - a.revenue).slice(0, 5);
+  const maxTop = Math.max(1, ...top.map(p => p.revenue));
 
-  const metrics = [
-    {
-      label: 'Ingresos totales', value: formatPrice(totalRevenue),
-      sub: `${orders.filter(o => o.status === 'ENTREGADO').length} pedidos entregados`,
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>,
-      color: 'text-emerald-600 bg-emerald-50',
-    },
-    {
-      label: 'Pedidos hoy', value: String(todayOrders),
-      sub: `${orders.length} total · ${pendingOrders.length} pendientes`,
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>,
-      color: 'text-blue-600 bg-blue-50',
-    },
-    {
-      label: 'Productos activos', value: String(products.filter(p => p.stock > 0).length),
-      sub: `${outOfStock} sin stock · ${lowStockProducts.length} stock bajo`,
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>,
-      color: outOfStock > 0 ? 'text-red-600 bg-red-50' : 'text-orange-600 bg-orange-50',
-    },
-    {
-      label: 'Clientes registrados', value: String(customers.length),
-      sub: `${customers.filter(c => c.totalOrders > 0).length} con compras realizadas`,
-      icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
-      color: 'text-violet-600 bg-violet-50',
-    },
-  ];
+  const firstName = currentUser?.name?.split(' ')[0] || 'equipo';
 
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-[#0B2D6B]" style={{ fontFamily: 'Outfit, sans-serif' }}>Dashboard</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Resumen de actividad de la tienda</p>
-        </div>
-        <span className="text-xs text-gray-400 bg-white border border-gray-200 rounded-lg px-3 py-1.5">{today}</span>
+    <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-8">
+      <PageHeader title={`Hola, ${firstName}`} subtitle="Así va la tienda hoy.">
+        <button onClick={() => open(() => salesReport(orders, 'Todas las fechas'))} className={btnSecondary}>Reporte de ventas PDF</button>
+        <button onClick={() => navigate('/admin/products')} className={btnPrimary}>Gestionar productos</button>
+      </PageHeader>
+
+      <div className={`${card} grid grid-cols-2 overflow-hidden xl:grid-cols-4`}>
+        <Stat label="Ventas (7 días)" value={formatPrice(weekTotal)} trend={trend}
+          note={trend === undefined ? 'sin semana anterior' : 'vs. 7 días antes'} />
+        <Stat label="Por procesar" value={String(pending.length)} note={`${formatPrice(sum(pending))} en pedidos`} />
+        <Stat label="Ticket promedio" value={formatPrice(valid.length ? Math.round(sum(valid) / valid.length) : 0)} note={`${valid.length} pedidos válidos`} />
+        <Stat label="Clientes" value={String(customers.length)} note={`${customers.filter(c => c.totalOrders > 0).length} con compras`} />
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        {metrics.map(m => (
-          <div key={m.label} className="bg-white border border-gray-100 rounded-2xl shadow-sm p-4 hover:border-gray-200 transition-colors">
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${m.color}`}>
-              {m.icon}
-            </div>
-            <p className="text-xl font-bold text-gray-900" style={{ fontFamily: 'Outfit, sans-serif' }}>{m.value}</p>
-            <p className="text-xs font-semibold text-gray-600 mt-0.5">{m.label}</p>
-            <p className="text-[11px] text-gray-400 mt-0.5">{m.sub}</p>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section className={`${card} lg:col-span-2`}>
+          <CardTitle title="Ventas de los últimos 7 días" note={`Total ${formatPrice(weekTotal)}`} />
+          <div className="px-3 pb-3 pt-4">
+            {weekTotal === 0 ? <p className="flex h-[230px] items-center justify-center text-sm text-gray-400">Sin ventas en los últimos 7 días.</p> : (
+            <ResponsiveContainer width="100%" height={230}>
+              <AreaChart data={chart} margin={{ top: 6, right: 12, left: 0, bottom: 0 }}>
+                <CartesianGrid stroke="#f2f4f7" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#667085' }} axisLine={false} tickLine={false} />
+                <YAxis width={44} tick={{ fontSize: 11, fill: '#667085' }} axisLine={false} tickLine={false}
+                  domain={[0, (max: number) => Math.max(max, 10000)]}
+                  tickFormatter={v => (v === 0 ? '$0' : `$${Math.round(v / 1000)}k`)} />
+                <Tooltip formatter={v => [formatPrice(Number(v)), 'Ventas']} cursor={{ stroke: '#c7cfe0' }}
+                  contentStyle={{ border: 'none', borderRadius: 10, fontSize: 12, boxShadow: '0 8px 24px rgb(16 24 40 / 0.14)' }} />
+                <Area type="monotone" dataKey="ventas" stroke={NAVY} strokeWidth={2} fill={NAVY} fillOpacity={0.07}
+                  activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }} />
+              </AreaChart>
+            </ResponsiveContainer>)}
           </div>
-        ))}
-      </div>
+        </section>
 
-      {/* Alerts row */}
-      {(pendingOrders.length > 0 || lowStockProducts.length > 0) && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {pendingOrders.length > 0 && (
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-                  </svg>
-                  <p className="text-xs font-bold text-amber-800">{pendingOrders.length} PEDIDO{pendingOrders.length !== 1 ? 'S' : ''} SIN PROCESAR</p>
+        <section className={card}>
+          <CardTitle title="Pedidos por estado" note={`${orders.length} en total`} />
+          <ul className="space-y-3.5 p-5">
+            {byStatus.map(({ status, count }) => (
+              <li key={status}>
+                <div className="mb-1 flex justify-between text-xs">
+                  <span className="text-gray-600">{ORDER_STATUS_LABELS[status]}</span>
+                  <span className="font-semibold text-gray-900">{count}</span>
                 </div>
-                <button onClick={() => navigate('/admin/orders')} className="text-xs text-amber-700 font-semibold hover:underline">Ver todos →</button>
-              </div>
-              <div className="space-y-1.5">
-                {pendingOrders.slice(0, 3).map(o => (
-                  <div key={o.id} className="flex items-center justify-between text-xs">
-                    <span className="font-mono text-amber-700">{o.id}</span>
-                    <span className="text-amber-600">{o.customerName}</span>
-                    <span className="font-semibold text-amber-800">{formatPrice(o.total)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          {lowStockProducts.length > 0 && (
-            <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-                  </svg>
-                  <p className="text-xs font-bold text-red-800">{lowStockProducts.length} PRODUCTO{lowStockProducts.length !== 1 ? 'S' : ''} CON STOCK BAJO</p>
+                <div className="h-1.5 overflow-hidden rounded-full bg-[#f2f4f7]">
+                  <div className="h-full rounded-full bg-[#0f2a5f]" style={{ width: `${(count / maxStatus) * 100}%` }} />
                 </div>
-                <button onClick={() => navigate('/admin/products')} className="text-xs text-red-700 font-semibold hover:underline">Ver todos →</button>
-              </div>
-              <div className="space-y-1.5">
-                {lowStockProducts.slice(0, 3).map(p => (
-                  <div key={p.id} className="flex items-center justify-between text-xs">
-                    <span className="text-red-700 font-medium truncate max-w-[160px]">{p.name}</span>
-                    <span className="font-bold text-red-800">Quedan {p.stock}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Charts row */}
-      <div className="grid lg:grid-cols-3 gap-4">
-        {/* Revenue line chart */}
-        <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5 lg:col-span-2">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="text-sm font-bold text-gray-800">Ventas — últimos 7 días</h2>
-              <p className="text-[11px] text-gray-400 mt-0.5">
-                Total: {formatPrice(chartData.reduce((s, d) => s + d.ventas, 0))}
-              </p>
-            </div>
-          </div>
-          <ResponsiveContainer width="100%" height={180}>
-            <LineChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-              <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false}
-                tickFormatter={v => v === 0 ? '$0' : `$${(v / 1000).toFixed(0)}k`} width={36} />
-              <Tooltip
-                formatter={(v) => [formatPrice(Number(v)), 'Ventas']}
-                contentStyle={{ border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 12, boxShadow: 'none' }}
-                labelStyle={{ fontWeight: 700, color: '#111' }}
-              />
-              <Line type="monotone" dataKey="ventas" stroke="#1976E8" strokeWidth={2}
-                dot={{ fill: '#1976E8', r: 3, strokeWidth: 0 }}
-                activeDot={{ r: 5, fill: '#1976E8', strokeWidth: 0 }} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Order status pie */}
-        <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
-          <h2 className="text-sm font-bold text-gray-800 mb-1">Estado de pedidos</h2>
-          <p className="text-[11px] text-gray-400 mb-3">{orders.length} pedidos en total</p>
-          {statusCounts.length > 0 ? (
-            <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie data={statusCounts} cx="50%" cy="45%" innerRadius={45} outerRadius={68} dataKey="value" paddingAngle={2}>
-                  {statusCounts.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-                </Pie>
-                <Tooltip formatter={(v) => [Number(v), 'pedidos']}
-                  contentStyle={{ border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 11, boxShadow: 'none' }} />
-                <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="h-[180px] flex items-center justify-center text-sm text-gray-400">Sin datos</div>
-          )}
-        </div>
-      </div>
-
-      {/* Bottom row: top products + recent orders */}
-      <div className="grid lg:grid-cols-5 gap-4">
-        {/* Top products */}
-        <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5 lg:col-span-2">
-          <h2 className="text-sm font-bold text-gray-800 mb-4">Productos más vendidos</h2>
-          {topProducts.length > 0 ? (
-            <div className="space-y-3">
-              {topProducts.map((p, i) => (
-                <div key={p.name} className="flex items-center gap-3">
-                  <span className="text-[11px] font-bold text-gray-300 w-4 text-right flex-shrink-0">{i + 1}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-gray-800 truncate">{p.name}</p>
-                    <p className="text-[11px] text-gray-400">{p.qty} unidades</p>
-                  </div>
-                  <p className="text-xs font-bold text-gray-900 flex-shrink-0">{formatPrice(p.revenue)}</p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-gray-400 text-center py-8">Sin ventas registradas</p>
-          )}
-        </div>
-
-        {/* Recent orders */}
-        <div className="bg-white border border-gray-100 rounded-2xl shadow-sm lg:col-span-3 overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-gray-800">Pedidos recientes</h2>
-            <button onClick={() => navigate('/admin/orders')} className="text-xs text-[#1976E8] font-semibold hover:underline">Ver todos →</button>
-          </div>
-          <div className="divide-y divide-gray-50">
-            {[...orders].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(o => (
-              <div key={o.id} className="flex items-center gap-3 px-5 py-3 hover:bg-gray-50 transition-colors">
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-gray-800">{o.customerName}</p>
-                  <p className="text-[11px] text-gray-400 font-mono">{o.id} · {o.date}</p>
-                </div>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${STATUS_COLORS[o.status]}`}>
-                  {STATUS_LABELS[o.status]}
-                </span>
-                <p className="text-xs font-bold text-gray-900 flex-shrink-0">{formatPrice(o.total)}</p>
-              </div>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <section className={`${card} overflow-hidden lg:col-span-2`}>
+          <CardTitle title="Pedidos recientes" action="Ver todos" onAction={() => navigate('/admin/orders')} />
+          {recent.length === 0 ? <Empty>Aún no hay pedidos.</Empty> : (
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left text-[13px]">
+                <thead>
+                  <tr><th>Pedido</th><th>Cliente</th><th>Estado</th><th className="!text-right">Total</th></tr>
+                </thead>
+                <tbody>
+                  {recent.map(o => (
+                    <tr key={o.id} className="hover:bg-gray-50">
+                      <td>
+                        <p className="font-medium text-gray-900">{orderRef(o)}</p>
+                        <p className="text-xs text-gray-500">{o.date}</p>
+                      </td>
+                      <td className="text-gray-700">{o.customerName}</td>
+                      <td>
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-gray-700">
+                          <span className={`h-2 w-2 rounded-full ${STATUS_DOT[o.status]}`} />
+                          {ORDER_STATUS_LABELS[o.status]}
+                        </span>
+                      </td>
+                      <td className="text-right font-semibold text-gray-900">{formatPrice(o.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className={card}>
+          <CardTitle title="Inventario por reponer" note={`${lowStock.length} productos con 5 unidades o menos`}
+            action="Ver" onAction={() => navigate('/admin/products')} />
+          {lowStock.length === 0 ? <Empty>Todo el inventario está al día.</Empty> : (
+            <ul className="divide-y divide-[#f2f4f7] px-5 py-2">
+              {lowStock.slice(0, 6).map(p => (
+                <li key={p.id} className="flex items-center gap-3 py-2.5">
+                  <img src={p.image} alt="" className="h-9 w-9 flex-shrink-0 rounded-lg object-cover ring-1 ring-gray-100" />
+                  <p className="min-w-0 flex-1 truncate text-[13px] text-gray-800">{p.name}</p>
+                  <span className={`whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-semibold ${p.stock === 0 ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`}>
+                    {p.stock === 0 ? 'Agotado' : `Quedan ${p.stock}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <section className={card}>
+        <CardTitle title="Productos más vendidos" note="Por ingresos" />
+        {top.length === 0 ? <Empty>Sin ventas registradas.</Empty> : (
+          <ul className="space-y-3 p-5">
+            {top.map(p => (
+              <li key={p.name} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]">
+                <p className="truncate text-[13px] text-gray-800">{p.name} <span className="text-gray-400">· {p.qty} u.</span></p>
+                <div className="order-last col-span-2 h-1.5 overflow-hidden rounded-full bg-[#f2f4f7] sm:order-none sm:col-span-1">
+                  <div className="h-full rounded-full bg-[#0f2a5f]" style={{ width: `${(p.revenue / maxTop) * 100}%` }} />
+                </div>
+                <p className="text-right text-[13px] font-semibold text-gray-900">{formatPrice(p.revenue)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {viewer}
     </div>
   );
 }

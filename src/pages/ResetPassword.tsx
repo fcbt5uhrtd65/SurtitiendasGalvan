@@ -20,8 +20,8 @@ export default function ResetPassword() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres.');
+    if (password.length < 8) {
+      setError('La contraseña debe tener al menos 8 caracteres.');
       return;
     }
     if (password !== confirm) {
@@ -44,7 +44,7 @@ export default function ResetPassword() {
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-900" style={{ fontFamily: 'Outfit, sans-serif' }}>Restablecer contraseña</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Restablecer contraseña</h1>
           <p className="text-sm text-gray-500 mt-1">Elige una nueva contraseña para tu cuenta.</p>
         </div>
 
@@ -65,7 +65,7 @@ export default function ResetPassword() {
             </div>
             <button
               onClick={() => navigate('/login')}
-              className="w-full bg-[#C84B11] text-white font-semibold py-3 text-sm hover:bg-[#a83a0d] transition-colors"
+              className="w-full bg-[#0F2A5F] text-white font-semibold py-3 text-sm hover:bg-[#0A1D45] transition-colors"
             >
               Iniciar sesión
             </button>
@@ -77,7 +77,7 @@ export default function ResetPassword() {
               <div className="relative">
                 <input
                   type={showPass ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
-                  placeholder="Mínimo 6 caracteres" autoComplete="new-password" required
+                  placeholder="Mínimo 8 caracteres" autoComplete="new-password" required
                   className="w-full border border-gray-200 px-4 py-3 text-sm outline-none focus:border-gray-700 transition-colors placeholder-gray-300 pr-10"
                 />
                 <button
@@ -112,7 +112,7 @@ export default function ResetPassword() {
 
             <button
               type="submit" disabled={!password || !confirm || loading}
-              className="w-full bg-[#C84B11] text-white font-semibold py-3 text-sm hover:bg-[#a83a0d] transition-colors disabled:opacity-50 mt-2"
+              className="w-full bg-[#0F2A5F] text-white font-semibold py-3 text-sm hover:bg-[#0A1D45] transition-colors disabled:opacity-50 mt-2"
             >
               {loading ? 'Guardando...' : 'Restablecer contraseña'}
             </button>
@@ -120,7 +120,7 @@ export default function ResetPassword() {
         )}
 
         <p className="text-center text-sm text-gray-500 mt-6">
-          <Link to="/login" className="text-[#C84B11] font-semibold hover:underline">Volver a iniciar sesión</Link>
+          <Link to="/login" className="text-[#0F2A5F] font-semibold hover:underline">Volver a iniciar sesión</Link>
         </p>
       </div>
     </div>
