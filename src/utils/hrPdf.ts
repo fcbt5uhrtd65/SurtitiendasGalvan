@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { BUSINESS } from '../data/company';
 import { formatPrice } from '../data/products';
-import type { Employee, HrRequest } from '../services/hr.service';
+import type { Employee, HrRequest, Payroll } from '../services/hr.service';
 import { REQUEST_TYPES, STATUS_LABELS, tabsFor } from '../pages/admin/hr/fields';
 import { footer, header, loadLogo, text, type PdfDocument } from './salesPdf';
 
@@ -105,6 +105,25 @@ export function loanSchedule(amount: number, installments: number, firstCut: str
     cut.setDate(cut.getDate() + i * 15);
     return [cut.toLocaleDateString('es-CO'), i === installments - 1 ? amount - base * (installments - 1) : base];
   });
+}
+
+/** Desprendible de una nómina calculada. */
+export async function buildPayroll(row: Payroll): Promise<PdfDocument> {
+  const doc = new jsPDF();
+  let y = header(doc, await loadLogo(), 'Comprobante de nómina', [row.number, row.period_label]);
+  y = pairs(doc, [
+    ['Empleado', row.employee_name], ['Documento', row.doc_number], ['Cargo', row.position],
+    ['Periodo', `${day(row.period_from)} al ${day(row.period_to)}`], ['Días trabajados', String(row.worked_days)],
+    ['Salario básico', formatPrice(Number(row.base_salary))],
+  ], y + 2);
+  for (const [type, title, total] of [['DEVENGO', 'Devengos', row.gross], ['DEDUCCION', 'Deducciones', row.deductions]] as const) {
+    y = paragraph(doc, title.toUpperCase(), y + 5, 10);
+    y = pairs(doc, [...row.items.filter(i => i.type === type).map(i => [i.concept, formatPrice(i.amount)] as [string, string]),
+      [`Total ${title.toLowerCase()}`, formatPrice(Number(total))]], y + 1);
+  }
+  y = paragraph(doc, `Neto a pagar: ${formatPrice(Number(row.net))}`, y + 7, 13);
+  paragraph(doc, `Recibí conforme: ______________________________   ${BUSINESS.name}`, y + 22, 10);
+  return { doc, filename: `${row.number}-${row.employee_code}.pdf` };
 }
 
 export async function buildRequest(request: HrRequest, employee?: Employee): Promise<PdfDocument> {

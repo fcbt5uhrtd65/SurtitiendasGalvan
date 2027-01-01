@@ -36,13 +36,14 @@ def read_data(employee) -> dict:
 class SedeSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.Sede
-        fields = ['id', 'name', 'address', 'city', 'phone']
+        fields = ['id', 'name', 'address', 'city', 'phone', 'code', 'legal_name', 'nit', 'department', 'country',
+                  'latitude', 'longitude', 'email', 'responsible', 'is_active']
 
 
 class OptionSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.Option
-        fields = ['id', 'kind', 'name', 'detail']
+        fields = ['id', 'kind', 'name', 'detail', 'parent', 'is_active']
 
 
 class EmployeeDocumentSerializer(serializers.ModelSerializer):
@@ -112,6 +113,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
         output['sede_name'] = employee.sede.name if employee.sede else ''
         output['boss_names'] = [boss.full_name for boss in employee.bosses.all() if boss.deleted_at is None]
         output['has_account'] = employee.user_id is not None
+        output['has_photo'], output['has_signature'] = bool(employee.photo), bool(employee.signature)
         documents = [d for d in employee.documents.all() if d.deleted_at is None]
         output['documents'] = EmployeeDocumentSerializer(documents, many=True).data
         today = timezone.localdate()
@@ -133,8 +135,8 @@ class RequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.Request
         fields = ['id', 'employee', 'type', 'status', 'date_from', 'date_to', 'reason', 'details', 'review_note',
-                  'reviewed_by', 'reviewed_at', 'created_at']
-        read_only_fields = ['status', 'review_note', 'reviewed_by', 'reviewed_at']
+                  'reviewed_by', 'reviewed_at', 'created_at', 'number']
+        read_only_fields = ['status', 'review_note', 'reviewed_by', 'reviewed_at', 'number']
 
     def validate_details(self, value):
         if not isinstance(value, dict) or len(str(value)) > 400_000:
@@ -169,18 +171,24 @@ class RequestSerializer(serializers.ModelSerializer):
         output['employee_name'] = instance.employee.full_name
         output['employee_code'] = instance.employee.code
         output['has_attachment'] = bool(instance.attachment)
+        output['attachments'] = [{'id': str(a.id), 'name': a.name} for a in instance.attachments.all()
+                                 if a.deleted_at is None]
+        output['events'] = [{'action': e.action, 'status': e.status, 'comment': e.comment, 'by': e.by_name,
+                             'date': e.created_at.isoformat()}
+                            for e in sorted(instance.events.all(), key=lambda e: e.created_at)]
         return output
 
 
 class PolicySerializer(serializers.ModelSerializer):
     class Meta:
         model = models.Policy
-        fields = ['id', 'category', 'title']
+        fields = ['id', 'category', 'title', 'description', 'sedes']
 
     def to_representation(self, policy):
         output = super().to_representation(policy)
         output['versions'] = [
-            {'id': str(v.id), 'number': v.number, 'name': v.name, 'created_at': v.created_at.isoformat()}
+            {'id': str(v.id), 'number': v.number, 'name': v.name, 'created_at': v.created_at.isoformat(),
+             'visible_from': v.visible_from, 'visible_until': v.visible_until}
             for v in sorted(policy.versions.all(), key=lambda v: -v.number) if v.deleted_at is None
         ]
         return output

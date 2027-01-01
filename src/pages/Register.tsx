@@ -2,11 +2,19 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router';
 import { useStore } from '../context/StoreContext';
 import { ApiError } from '../services/http';
+import Combobox from '../components/Combobox';
+import { useMunicipios } from '../components/DestinationFields';
+import { DEPARTMENTS } from '../data/colombia';
+import { useDestination } from '../hooks/useShipping';
+import * as customersService from '../services/customers.service';
+import AuthLayout, { AuthField as Field, authButton, authInput as input, authTitle } from '../components/AuthLayout';
 
 export default function Register() {
   const navigate = useNavigate();
   const { register, authError, clearAuthError, currentUser } = useStore();
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', phone: '', city: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', phone: '', address: '' });
+  const [destination, setDestination] = useDestination();
+  const municipios = useMunicipios(destination.department);
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -26,6 +34,7 @@ export default function Register() {
     if (!form.email.includes('@')) errs.email = 'Ingresa un correo válido';
     if (form.password.length < 8) errs.password = 'Mínimo 8 caracteres';
     if (form.password !== form.confirm) errs.confirm = 'Las contraseñas no coinciden';
+    if (form.address.trim() && !destination.city) errs.address = 'Elige el departamento y el municipio de esa dirección';
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -36,8 +45,14 @@ export default function Register() {
     setLoading(true);
     setNetworkError('');
     try {
-      const ok = await register(form.name.trim(), form.email.trim(), form.password, form.phone, form.city);
-      if (ok) navigate('/account');
+      const ok = await register(form.name.trim(), form.email.trim(), form.password, form.phone, destination.city);
+      if (ok) {
+        // La dirección queda guardada para que la compra ya la traiga puesta.
+        if (destination.city && form.address.trim()) {
+          await customersService.createAddress({ label: 'Casa', department: destination.department, city: destination.city, addressLine: form.address.trim(), isDefault: true }).catch(() => {});
+        }
+        navigate('/account');
+      }
       else setLoading(false);
     } catch (error) {
       setNetworkError(error instanceof ApiError ? error.message : 'No se pudo crear la cuenta. Inténtalo de nuevo.');
@@ -53,63 +68,52 @@ export default function Register() {
   const strengthColor = ['', 'bg-red-400', 'bg-yellow-400', 'bg-green-500'];
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-    <div className="w-full max-w-sm">
-      {/* Header */}
-      <div className="mb-8">
-        <button onClick={() => navigate('/home')} className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-700 transition-colors mb-6">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6"/>
-          </svg>
-          Volver a la tienda
-        </button>
-        <h1 className="text-2xl font-bold text-[#16203A]">Crear cuenta</h1>
-        <p className="text-sm text-gray-500 mt-1">Regístrate para comprar en Surtitiendas Galván</p>
-      </div>
+    <AuthLayout register>
+      <h1 className={authTitle}>Crear cuenta</h1>
+      <p className="mb-6 mt-2 text-center text-sm text-stone">Los campos con * son obligatorios.</p>
 
       <form onSubmit={handleSubmit} className="space-y-4">
           {/* Name */}
-          <Field label="Nombre completo" error={fieldErrors.name}>
+          <Field label="Nombre completo *" error={fieldErrors.name}>
             <input
-              value={form.name} onChange={e => set('name', e.target.value)}
-              placeholder="Laura Galván" autoComplete="name"
+              value={form.name} onChange={e => set('name', e.target.value)}  autoComplete="name"
               className={input(!!fieldErrors.name)}
             />
           </Field>
 
           {/* Email */}
-          <Field label="Correo electrónico" error={fieldErrors.email}>
+          <Field label="Correo electrónico *" error={fieldErrors.email}>
             <input
-              type="email" value={form.email} onChange={e => set('email', e.target.value)}
-              placeholder="tu@correo.com" autoComplete="email"
+              type="email" value={form.email} onChange={e => set('email', e.target.value)}  autoComplete="email"
               className={input(!!fieldErrors.email)}
             />
           </Field>
 
-          {/* Phone + City */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Teléfono">
-              <input
-                type="tel" value={form.phone} onChange={e => set('phone', e.target.value)}
-                placeholder="300 123 4567" autoComplete="tel"
-                className={input(false)}
-              />
+              <input type="tel" value={form.phone} onChange={e => set('phone', e.target.value)} autoComplete="tel" className={input(false)} />
             </Field>
-            <Field label="Ciudad">
-              <input
-                value={form.city} onChange={e => set('city', e.target.value)}
-                placeholder="Bogotá"
-                className={input(false)}
-              />
-            </Field>
+            {/* Por ahora solo hay envíos dentro de Colombia. */}
+            <Combobox floating label="País" value="Colombia" options={['Colombia']} onChange={() => {}} />
           </div>
 
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Combobox floating label="Departamento" value={destination.department} options={DEPARTMENTS}
+              onChange={department => department !== destination.department && setDestination({ department, city: department === 'Bogotá D.C.' ? department : '' })} />
+            <Combobox floating label="Municipio" value={destination.city} options={municipios} disabled={!destination.department}
+              placeholder={destination.department ? 'Escribe para buscar…' : 'Primero el departamento'}
+              onChange={city => setDestination({ ...destination, city })} />
+          </div>
+
+          <Field label="Dirección" error={fieldErrors.address}>
+            <input value={form.address} onChange={e => set('address', e.target.value)} autoComplete="street-address" placeholder="Calle, número, barrio" className={input(!!fieldErrors.address)} />
+          </Field>
+
           {/* Password */}
-          <Field label="Contraseña" error={fieldErrors.password}>
+          <Field label="Contraseña *" error={fieldErrors.password}>
             <div className="relative">
               <input
-                type={showPass ? 'text' : 'password'} value={form.password} onChange={e => set('password', e.target.value)}
-                placeholder="Mínimo 8 caracteres" autoComplete="new-password"
+                type={showPass ? 'text' : 'password'} value={form.password} onChange={e => set('password', e.target.value)}  autoComplete="new-password"
                 className={`${input(!!fieldErrors.password)} pr-10`}
               />
               <button type="button" onClick={() => setShowPass(s => !s)}
@@ -136,11 +140,10 @@ export default function Register() {
           </Field>
 
           {/* Confirm */}
-          <Field label="Confirmar contraseña" error={fieldErrors.confirm}>
+          <Field label="Confirmar contraseña *" error={fieldErrors.confirm}>
             <div className="relative">
               <input
-                type={showPass ? 'text' : 'password'} value={form.confirm} onChange={e => set('confirm', e.target.value)}
-                placeholder="Repite tu contraseña" autoComplete="new-password"
+                type={showPass ? 'text' : 'password'} value={form.confirm} onChange={e => set('confirm', e.target.value)}  autoComplete="new-password"
                 className={`${input(!!fieldErrors.confirm)} pr-10`}
               />
               {form.confirm && form.password === form.confirm && (
@@ -165,10 +168,7 @@ export default function Register() {
           </div>
         )}
 
-        <button
-          type="submit" disabled={loading}
-          className="w-full bg-[#0F2A5F] text-white font-bold rounded-full py-3 text-sm hover:bg-[#0A1D45] transition-colors disabled:opacity-50 mt-2"
-        >
+        <button type="submit" disabled={loading} className={authButton}>
           {loading ? 'Creando cuenta...' : 'Crear cuenta gratis'}
         </button>
 
@@ -178,29 +178,6 @@ export default function Register() {
         </p>
       </form>
 
-      <p className="text-center text-sm text-gray-500 mt-6">
-        ¿Ya tienes cuenta?{' '}
-        <Link to="/login" className="text-[#0F2A5F] font-semibold hover:underline">
-          Inicia sesión
-        </Link>
-      </p>
-    </div>
-    </div>
-  );
-}
-
-function input(hasError: boolean) {
-  return `w-full border rounded-lg px-4 py-3 text-sm outline-none transition-colors placeholder-gray-300 ${
-    hasError ? 'border-red-300 focus:border-red-500 bg-red-50' : 'border-gray-200 focus:border-[#0F2A5F]'
-  }`;
-}
-
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="text-xs font-semibold text-gray-600 uppercase tracking-widest block mb-1.5">{label}</label>
-      {children}
-      {error && <p className="text-[11px] text-red-500 mt-1">{error}</p>}
-    </div>
+    </AuthLayout>
   );
 }

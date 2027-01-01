@@ -48,7 +48,7 @@ class CustomerViewSet(SoftDeleteModelViewSet):
         if request.method == 'PATCH':
             payload = {key: request.data[key] for key in UPDATABLE_FIELDS if key in request.data}
             customer = UpdateCustomerUseCase().execute(str(customer.id), UpdateCustomerInput(**payload))
-        return Response(CustomerSerializer(customer).data)
+        return Response(CustomerSerializer(customer, context={'request': request}).data)
 
     @action(detail=True, methods=['post'])
     def deactivate(self, request, pk=None):

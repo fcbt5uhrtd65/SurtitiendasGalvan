@@ -10,4 +10,6 @@ export const BUSINESS = {
   vatRate: 19,
   /** Cuentas para consignar, p. ej. 'Banco X · Ahorros 000-000000-00'. */
   bankAccounts: '',
+  /** Enlaces de las redes. Mientras estén vacíos, el icono se muestra sin enlace. */
+  socials: { instagram: '', facebook: '', tiktok: '', youtube: '' },
 };

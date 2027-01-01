@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router';
 import { useEffect, useState } from 'react';
 import { PageHeader, btnPrimary, btnSecondary, card } from '../../components/admin';
 import PromoModal from '../../components/PromoModal';
@@ -65,7 +66,9 @@ export default function AdminProducts() {
   const [managingCategories, setManagingCategories] = useState(false);
   const { products, productsLoading, categories, updateProduct, deleteProduct, setProductsActive } = useAdmin();
   const [tab, setTab] = useState<Tab>('all');
-  const [search, setSearch] = useState('');
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(params.get('q') ?? '');
+  useEffect(() => { const q = params.get('q'); if (q !== null) setSearch(q); }, [params]);
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState<Sort>('name');
   const [page, setPage] = useState(0);

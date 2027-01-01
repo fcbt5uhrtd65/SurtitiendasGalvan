@@ -1,6 +1,6 @@
 import { localDate } from '../utils/date';
 import { apiFetch, apiFetchAll } from './http';
-import { listOrders } from './orders.service';
+import { isSale, listOrders } from './orders.service';
 
 export interface Customer {
   id: string;
@@ -110,7 +110,7 @@ export async function listCustomers(): Promise<Customer[]> {
   return customersData.map(dto => {
     const profile = adaptCustomer(dto);
     const ownOrders = orders.filter(order => order.customerEmail.toLowerCase() === profile.email.toLowerCase());
-    const spentOrders = ownOrders.filter(order => order.status !== 'CANCELADO');
+    const spentOrders = ownOrders.filter(isSale);
     return {
       ...profile,
       totalOrders: ownOrders.length,

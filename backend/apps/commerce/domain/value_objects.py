@@ -5,6 +5,8 @@ class OrderStatus:
     ENVIADO = 'ENVIADO'
     ENTREGADO = 'ENTREGADO'
     CANCELADO = 'CANCELADO'
+    EN_TRANSITO = 'EN_TRANSITO'
+    DEVUELTO = 'DEVUELTO'
 
     CHOICES = [
         (PENDIENTE, 'Pendiente'),
@@ -13,14 +15,18 @@ class OrderStatus:
         (ENVIADO, 'Enviado'),
         (ENTREGADO, 'Entregado'),
         (CANCELADO, 'Cancelado'),
+        (EN_TRANSITO, 'En tránsito'),
+        (DEVUELTO, 'Devuelto'),
     ]
 
     TRANSITIONS: dict[str, set[str]] = {
         PENDIENTE: {CONFIRMADO, CANCELADO},
         CONFIRMADO: {EMPACADO, CANCELADO},
         EMPACADO: {ENVIADO, CANCELADO},
-        ENVIADO: {ENTREGADO},
-        ENTREGADO: set(),
+        ENVIADO: {EN_TRANSITO, ENTREGADO, DEVUELTO},
+        EN_TRANSITO: {ENTREGADO, DEVUELTO},
+        ENTREGADO: {DEVUELTO},
+        DEVUELTO: set(),
         CANCELADO: set(),
     }
 

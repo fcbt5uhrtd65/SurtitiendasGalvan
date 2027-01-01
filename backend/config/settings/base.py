@@ -117,6 +117,7 @@ REST_FRAMEWORK = {
 }
 
 SIMPLE_JWT = {
+    'UPDATE_LAST_LOGIN': True,  # para ver en Usuarios cuando entro cada quien
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=env.int('JWT_ACCESS_TOKEN_LIFETIME_MINUTES', default=30)),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=env.int('JWT_REFRESH_TOKEN_LIFETIME_DAYS', default=7)),
     'ROTATE_REFRESH_TOKENS': True,
@@ -143,3 +144,8 @@ DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='pedidos@surtiweb.local')
 PRIVATE_MEDIA_ROOT = env('PRIVATE_MEDIA_ROOT', default=str(BASE_DIR / 'private'))
 
 FRONTEND_URL = env('FRONTEND_URL', default='http://localhost:5173')
+
+# Pagos en línea con Wompi. Sin llaves, la tienda no ofrece el botón de pago.
+WOMPI_PUBLIC_KEY = env('WOMPI_PUBLIC_KEY', default='')
+WOMPI_INTEGRITY_SECRET = env('WOMPI_INTEGRITY_SECRET', default='')
+WOMPI_EVENTS_SECRET = env('WOMPI_EVENTS_SECRET', default='')

@@ -1,11 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,200;9..40,400;9..40,500;9..40,600;9..40,700&display=swap');
 @import 'tailwindcss';
 
 @theme inline {
-  --font-display: 'Outfit', sans-serif;
-  --font-body: 'Inter', sans-serif;
-  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-display: 'DM Sans', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-serif: 'DM Sans', sans-serif;
 }
 
 /* Paleta de la tienda: azul y rojo de marca sobre blanco. */
@@ -41,7 +40,7 @@
 html, body, #root { height: 100%; }
 
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: 'DM Sans', sans-serif;
   background: #fff;
   color: #111;
   -webkit-font-smoothing: antialiased;
@@ -56,7 +55,7 @@ a, button {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'DM Sans', sans-serif;
 }
 
 /* Transición del producto destacado en el hero al rotar (arrows/dots). */
@@ -136,7 +135,7 @@ h1, h2, h3, h4, h5, h6 {
 .storefront h1,
 .storefront h2 {
   font-family: var(--font-serif);
-  font-weight: 600;
+  font-weight: 700;
 }
 .storefront h3,
 .storefront h4 {
@@ -149,7 +148,7 @@ h1, h2, h3, h4, h5, h6 {
   --admin-ink: var(--color-ink);
   --admin-muted: var(--color-stone);
   --admin-line: var(--color-line);
-  background: #fff;
+  background: #f3f5f9;
   color: var(--admin-ink);
   font-family: 'DM Sans', sans-serif;
   font-variant-numeric: tabular-nums;
@@ -173,10 +172,10 @@ h1, h2, h3, h4, h5, h6 {
 }
 .admin-card {
   background: #fff;
-  border: 1px solid var(--admin-line);
-  border-radius: 4px;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgb(15 42 95 / 0.04), 0 8px 24px rgb(15 42 95 / 0.06);
 }
-.admin table thead tr { background: var(--color-cream); border-bottom: 1px solid var(--admin-line); }
+.admin table thead tr { background: var(--color-cream); }
 .admin table th {
   color: var(--admin-muted);
   font-size: 0.625rem;
@@ -190,7 +189,7 @@ h1, h2, h3, h4, h5, h6 {
 .admin table td { padding: 0.875rem 1rem; }
 .admin table tbody tr { transition: background-color 0.12s; }
 .admin table tbody tr:hover { background: #fafbfe; }
-.admin table tbody tr + tr { border-top: 1px solid #f0f2f7; }
+.admin table tbody tr:nth-child(even) { background: #fafbfd; }
 .admin main input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
 .admin main select,
 .admin main textarea {
@@ -211,3 +210,35 @@ h1, h2, h3, h4, h5, h6 {
 @keyframes hero-fade { from { opacity: 0; transform: translateY(8px); } }
 .hero-fade { animation: hero-fade 0.5s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .hero-fade { animation: none; } }
+
+/* Salto del botón del carrito (celular) al agregar productos */
+@keyframes cart-pop { 0% { transform: scale(1); } 35% { transform: scale(1.18) rotate(-8deg); } 65% { transform: scale(.95) rotate(5deg); } 100% { transform: scale(1); } }
+.cart-pop { animation: cart-pop .5s ease-out; }
+@media (prefers-reduced-motion: reduce) { .cart-pop { animation: none; } }
+
+/* Sin rayas en la tienda: nada de líneas divisorias ni contornos grises; se separa con espacio, fondo suave o sombra. */
+.storefront :is(.border-line, .border-gray-50, .border-gray-100, .border-gray-200) { border-color: transparent !important; }
+.storefront [class*="divide-"] > * { border-color: transparent !important; }
+.storefront .border:is(.border-line, .border-gray-100, .border-gray-200):not(input, select, textarea) { box-shadow: 0 2px 16px rgb(0 0 0 / 0.08); }
+.storefront :is(input, select, textarea):is(.border-line, .border-gray-200) { background-color: #f3f5f9; }
+
+/* Sin rayas en el panel: tarjetas blancas con sombra sobre fondo gris y campos rellenos. */
+.admin :is(.border-line, .border-gray-50, .border-gray-100, .border-gray-200, .border-\[\#e8ebf2\]) { border-color: transparent !important; }
+.admin [class*="divide-"] > * { border-color: transparent !important; }
+.admin .border:is(.border-line, .border-gray-100, .border-gray-200, .border-\[\#e8ebf2\]):not(input, select, textarea) { background-color: #fff; box-shadow: 0 1px 2px rgb(15 42 95 / 0.05), 0 4px 16px rgb(15 42 95 / 0.07); }
+.admin main input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+.admin main select,
+.admin main textarea { border-color: transparent; background-color: #eef1f7; }
+.admin main input:focus, .admin main select:focus, .admin main textarea:focus { background-color: #fff; }
+
+/* Botones de la tienda: redondeados y altos; blanco con sombra amplia u oscuro macizo. */
+.btn-soft, .btn-dark {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem;
+  border-radius: 12px; font-weight: 700; text-transform: uppercase; line-height: 1.2; text-align: center;
+  transition: background-color .2s, color .2s, box-shadow .2s, transform .2s;
+}
+.btn-soft { background: #fff; color: var(--color-ink); box-shadow: 0 4px 18px rgb(0 0 0 / 0.11); }
+.btn-soft:hover { box-shadow: 0 8px 26px rgb(0 0 0 / 0.17); transform: translateY(-1px); }
+.btn-dark { background: #172238; color: #fff; }
+.btn-dark:hover { background: var(--color-brand-red); }
+.btn-dark:disabled { background: #b9bdc7; cursor: default; }

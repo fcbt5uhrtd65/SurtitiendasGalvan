@@ -4,9 +4,11 @@ export const normalizePlace = (value: string) =>
   value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** Lista con buscador: se escribe para filtrar y solo se puede elegir una opción real. */
-export default function Combobox({ label, value, options, onChange, placeholder = 'Escribe para buscar…', disabled = false, emptyOption }: {
+export default function Combobox({ label, value, options, onChange, placeholder = 'Escribe para buscar…', disabled = false, emptyOption, floating = false }: {
   label: string; value: string; options: string[]; onChange: (value: string) => void;
   placeholder?: string; disabled?: boolean; emptyOption?: string;
+  /** Nombre montado sobre el borde, como en el ingreso y el registro. */
+  floating?: boolean;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -49,8 +51,8 @@ export default function Combobox({ label, value, options, onChange, placeholder 
   };
 
   return (
-    <div className="relative">
-      <label htmlFor={id} className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</label>
+    <div className={floating ? 'relative pt-2' : 'relative'}>
+      <label htmlFor={id} className={floating ? 'absolute left-3 top-0 z-10 bg-white px-1.5 text-xs text-ink' : 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500'}>{label}</label>
       <input
         id={id}
         role="combobox"
@@ -66,9 +68,11 @@ export default function Combobox({ label, value, options, onChange, placeholder 
         onBlur={leave}
         onChange={e => { setQuery(e.target.value); setActive(0); setOpen(true); }}
         onKeyDown={onKeyDown}
-        className="w-full border border-gray-200 bg-white py-2.5 pl-3 pr-9 text-base sm:text-sm outline-none focus:border-gray-600 disabled:bg-gray-50 disabled:text-gray-400"
+        className={`w-full border bg-white pr-9 text-base outline-none disabled:bg-gray-50 disabled:text-gray-400 sm:text-sm ${
+          floating ? 'rounded-xl border-gray-300 py-4 pl-4 focus:border-navy' : 'border-gray-200 py-2.5 pl-3 focus:border-gray-600'
+        }`}
       />
-      <svg aria-hidden="true" className="pointer-events-none absolute bottom-3.5 right-3 text-gray-400" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9" /></svg>
+      <svg aria-hidden="true" className={`pointer-events-none absolute right-3 text-gray-400 ${floating ? 'bottom-5' : 'bottom-3.5'}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9" /></svg>
       {open && !disabled && (
         <ul ref={list} id={`${id}-list`} role="listbox"
           className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto border border-gray-300 bg-white shadow-lg">

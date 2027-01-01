@@ -1,8 +1,8 @@
+import PromoPosters from '../components/PromoPosters';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import FilterPanel, { applyFilters, EMPTY_FILTERS, type Filters } from '../components/FilterPanel';
 import OfferBanners from '../components/OfferBanners';
-import HomeHero from '../components/HomeHero';
 import ProductCard from '../components/ProductCard';
 import { X } from '../components/Icons';
 import { useStore } from '../context/StoreContext';
@@ -81,11 +81,7 @@ function Catalog({ categoryId }: { categoryId?: string }) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 md:px-6 md:py-12">
       {isOffers ? (
-        <>
-          <h1 className="sr-only">{title}</h1>
-          <div className="-mx-4 -mt-4 mb-10 md:-mx-6 md:-mt-6"><HomeHero offersOnly /></div>
-          <div className="-mx-4 mb-8 md:-mx-6"><OfferBanners bare ownOnly /></div>
-        </>
+        <h1 className="sr-only">{title}</h1>
       ) : (
         <>
           <nav className="mb-4 flex gap-2 text-xs text-stone">
@@ -163,6 +159,13 @@ function Catalog({ categoryId }: { categoryId?: string }) {
           )}
         </div>
       </div>
+
+      {isOffers && (
+        <div className="mt-16">
+          <PromoPosters />
+          <div className="-mx-4 md:-mx-6"><OfferBanners bare ownOnly /></div>
+        </div>
+      )}
 
       {drawerOpen && (
         <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Filtros">

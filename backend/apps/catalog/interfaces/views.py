@@ -7,6 +7,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.commerce.application.promotions import sync_promotions
 from apps.catalog.application.use_cases import CreateProductInput, CreateProductUseCase, UpdateVariantPriceUseCase
 from apps.catalog.infrastructure.models import Category, Product, ProductImage
 from apps.catalog.infrastructure.serializers import (
@@ -70,6 +71,10 @@ class ProductViewSet(SoftDeleteModelViewSet):
     filterset_class = ProductFilter
     search_fields = ['name', 'brand', 'description']
     ordering_fields = ['name', 'created_at']
+
+    def list(self, request, *args, **kwargs):
+        sync_promotions()  # las promociones con fecha se aplican y se retiran solas
+        return super().list(request, *args, **kwargs)
 
     def get_queryset(self):
         # El público solo ve productos activos; el personal de la tienda ve también los inactivos.

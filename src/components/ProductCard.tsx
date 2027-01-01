@@ -1,64 +1,77 @@
 import { Link } from 'react-router';
 import { useStore } from '../context/StoreContext';
 import { formatPrice, type Product } from '../data/products';
-import { Heart, Plus } from './Icons';
+import { Heart } from './Icons';
 
 export default function ProductCard({ product }: { product: Product }) {
   const { addToCart, toggleFavorite, isFavorite } = useStore();
   const fav = isFavorite(product.id);
   const soldOut = product.stock <= 0;
   const saving = product.originalPrice && product.originalPrice > product.price ? product.originalPrice - product.price : 0;
+  const tag = product.isBestSeller ? 'Más vendido' : product.isNew ? 'Nuevo' : null;
+  const options = product.variants?.length ?? 0;
+  const href = `/product/${product.id}`;
 
   return (
-    <article className="group relative flex h-full flex-col">
-      <Link to={`/product/${product.id}`} className="block aspect-[4/5] overflow-hidden bg-cream">
+    <article className="group relative flex h-full flex-col items-center text-center">
+      <Link to={href} className="block aspect-square w-full overflow-hidden bg-white p-2">
         <img
           src={product.image}
           alt={product.name}
           loading="lazy"
-          className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${soldOut ? 'opacity-50' : ''}`}
+          className={`h-full w-full object-contain transition-transform duration-500 group-hover:scale-105 ${soldOut ? 'opacity-50' : ''}`}
         />
       </Link>
 
-      {saving > 0 && (
-        <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-emerald-600 px-2.5 py-1 text-sm font-bold text-white">
-          −{product.discount}%
+      {tag && (
+        <span className="pointer-events-none absolute right-1 top-1 rounded-full bg-navy px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white md:px-4 md:text-xs">
+          {tag}
         </span>
       )}
 
-      <button
-        type="button"
-        onClick={() => toggleFavorite(product.id)}
-        aria-label={fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}
-        aria-pressed={fav}
-        className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-bone/90 text-ink hover:text-navy"
-      >
-        <Heart size={16} filled={fav} />
-      </button>
-
-      <div className="flex flex-1 flex-col pt-3">
-        <p className="text-[10px] uppercase tracking-[0.18em] text-stone">{product.brand}</p>
-        <Link to={`/product/${product.id}`} className="mt-1 line-clamp-2 text-sm leading-snug text-ink hover:underline">
+      <div className="flex w-full flex-1 flex-col items-center pt-3">
+        {/* La fila se reserva siempre para que los nombres queden alineados entre tarjetas. */}
+        <div className="flex min-h-7 items-center">
+          {saving > 0 && (
+            <span className="rounded-full border-[1.5px] border-emerald-600 px-3 py-0.5 text-xs font-bold uppercase text-emerald-700 md:text-sm">
+              −{product.discount}% oferta
+            </span>
+          )}
+        </div>
+        <p className="mt-2 text-xs text-stone">{product.brand || product.category}</p>
+        <Link to={href} className="mt-1 line-clamp-2 text-sm leading-snug text-ink hover:underline md:text-base">
           {product.name}
         </Link>
-        <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-          <div className="min-w-0">
-            {saving > 0 && <p className="text-xs text-stone line-through">{formatPrice(product.originalPrice!)}</p>}
-            <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className={saving > 0 ? 'text-xl font-bold text-emerald-700' : 'text-[15px] font-medium text-ink'}>{formatPrice(product.price)}</span>
-              {soldOut && <span className="text-xs text-stone">Agotado</span>}
-            </p>
-            {saving > 0 && <p className="text-xs font-semibold text-emerald-700">Ahorras {formatPrice(saving)}</p>}
+
+        <div className="mt-auto w-full pt-3">
+          <p className="flex flex-wrap items-baseline justify-center gap-x-2">
+            <span className={`text-lg font-bold ${saving > 0 ? 'text-emerald-700' : 'text-ink'}`}>{formatPrice(product.price)}</span>
+            {saving > 0 && <span className="text-xs text-stone line-through">{formatPrice(product.originalPrice!)}</span>}
+          </p>
+          <p className="min-h-4 text-xs font-semibold text-emerald-700">{saving > 0 && `Ahorras ${formatPrice(saving)}`}</p>
+          {options > 1 && (
+            <p className="mt-2 inline-block rounded-full border border-line px-3 py-0.5 text-xs text-ink">{options} opciones disponibles</p>
+          )}
+          <div className="mt-3 flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => addToCart(product)}
+              disabled={soldOut}
+              aria-label={`Agregar ${product.name} al carrito`}
+              className="btn-dark h-12 min-w-0 flex-1 px-3 text-xs sm:flex-none sm:px-6"
+            >
+              {soldOut ? 'Sin stock' : <span>Agregar<span className="hidden xl:inline"> al carrito</span></span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleFavorite(product.id)}
+              aria-label={fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+              aria-pressed={fav}
+              className={`btn-soft h-12 w-12 flex-shrink-0 ${fav ? '!text-brand-red' : ''}`}
+            >
+              <Heart size={18} filled={fav} />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => addToCart(product)}
-            disabled={soldOut}
-            aria-label={`Agregar ${product.name} al carrito`}
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-line text-ink transition-colors hover:border-ink hover:bg-ink hover:text-bone disabled:invisible"
-          >
-            <Plus size={15} />
-          </button>
         </div>
       </div>
     </article>

@@ -3,11 +3,13 @@ import { Link, NavLink, useNavigate } from 'react-router';
 import { useStore } from '../context/StoreContext';
 import { searchProducts } from '../utils/search';
 import logo from '../assets/logo.png';
-import { Search, ShoppingCart, Heart, User, X, Package, LogOut } from './Icons';
+import { Search, ShoppingCart, Heart, User, X, Package, LogOut, MapPin, HelpCircle } from './Icons';
+import { countValidPurchases, LOYALTY_MILESTONE_ORDER_NUMBER } from '../services/orders.service';
+import { BUSINESS } from '../data/company';
 
 export default function Header() {
   const navigate = useNavigate();
-  const { cartCount, favorites, searchHistory, addSearch, currentUser, logout, products, categories } = useStore();
+  const { orders, cartCount, favorites, searchHistory, addSearch, currentUser, logout, products, categories } = useStore();
   const [query, setQuery] = useState('');
   const [accountOpen, setAccountOpen] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
@@ -34,18 +36,36 @@ export default function Header() {
     setSearchFocused(false);
   };
 
+  const bestDiscount = Math.max(0, ...products.map(p => p.discount ?? 0));
+  const firstName = currentUser?.name.trim().split(' ')[0];
+  const purchases = countValidPurchases(orders) % LOYALTY_MILESTONE_ORDER_NUMBER;
+  const topLink = 'hidden items-center gap-2 hover:text-white/70 md:flex';
+
   const iconLink = 'relative flex h-10 w-10 items-center justify-center text-ink hover:text-navy';
   const badge = 'absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-red px-1 text-[9px] font-medium leading-none text-bone';
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-bone">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 px-4 py-3 md:flex-nowrap md:px-6">
+    <header className="sticky top-0 z-50 bg-bone shadow-[0_2px_14px_rgb(0_0_0/0.07)]">
+      <div className="bg-navy text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+        <div className="mx-auto flex h-9 max-w-7xl items-center justify-center gap-4 px-4 md:grid md:grid-cols-[1fr_auto_1fr] md:px-6">
+          <Link to="/help#envios" className={topLink}><MapPin size={15} /> Envíos y cobertura</Link>
+          <Link to="/categories/ofertas" className="truncate underline underline-offset-4 hover:text-white/70">
+            {bestDiscount > 0 ? `Ofertas: hasta -${bestDiscount} % >>>` : 'Ver las ofertas >>>'}
+          </Link>
+          <div className="hidden items-center justify-end gap-5 md:flex">
+            <Link to="/help#faq" className={topLink}><HelpCircle size={15} /> Ayuda</Link>
+            <a href={`tel:+57${BUSINESS.phone.replace(/\D/g, '')}`} className="hover:text-white/70">{BUSINESS.phone}</a>
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 px-4 py-3 md:grid md:grid-cols-[auto_1fr_auto] md:px-6">
         <Link to="/home" className="order-1 flex-shrink-0">
           <img src={logo} alt="Surtitiendas Galván" className="h-11 w-auto md:h-14" />
         </Link>
 
-        <div className="relative order-3 mt-2 w-full md:order-2 md:mx-auto md:mt-0 md:max-w-md md:flex-1" ref={searchRef}>
-          <div className="flex items-center gap-3 border-b border-line focus-within:border-ink">
+        <div className="relative order-3 mt-2 w-full md:order-2 md:mt-0 md:max-w-xl md:justify-self-center" ref={searchRef}>
+          <div className="flex items-center gap-3 rounded-lg bg-cream px-3 focus-within:bg-white focus-within:shadow-md">
             <button type="button" onClick={submitSearch} aria-label="Buscar" className="py-2 text-stone hover:text-ink">
               <Search size={16} />
             </button>
@@ -104,7 +124,13 @@ export default function Header() {
               )}
         </div>
 
-        <div className="order-2 ml-auto flex flex-shrink-0 items-center md:order-3 md:ml-0">
+        <div className="order-2 ml-auto flex flex-shrink-0 items-center md:order-3 md:ml-0 md:justify-self-end">
+          {currentUser && (
+            <Link to="/account" className="mr-3 hidden text-right lg:block">
+              <span className="block text-xs uppercase tracking-[0.14em] text-ink">Hola, {firstName}</span>
+              <span className="block text-[11px] font-semibold text-navy">{purchases} de {LOYALTY_MILESTONE_ORDER_NUMBER} compras</span>
+            </Link>
+          )}
           <div className="relative" ref={accountRef}>
             <button
               type="button"
@@ -145,16 +171,16 @@ export default function Header() {
         </div>
       </div>
 
-      <nav aria-label="Categorías" className="scrollbar-none overflow-x-auto bg-navy">
-        <ul className="mx-auto flex w-max gap-7 px-4 md:px-6">
+      <nav aria-label="Categorías" className="scrollbar-none overflow-x-auto border-t border-line bg-bone">
+        <ul className="mx-auto flex w-max gap-8 px-4 md:px-6">
           {[{ to: '/categories/ofertas', label: 'Ofertas' }, ...categories.map(c => ({ to: `/categories/${c.slug}`, label: c.name }))].map(item => (
             <li key={item.to}>
               <NavLink
                 to={item.to}
                 className={({ isActive }) =>
-                  `block whitespace-nowrap border-b-2 py-2.5 text-[11px] uppercase tracking-[0.16em] ${
-                    item.to === '/categories/ofertas' ? 'bg-brand-red px-4 font-semibold text-bone' : 'text-bone/80 hover:text-bone'
-                  } ${isActive ? 'border-bone text-bone' : 'border-transparent'}`
+                  `block whitespace-nowrap border-b-2 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
+                    item.to === '/categories/ofertas' ? 'text-brand-red' : 'text-ink hover:text-navy'
+                  } ${isActive ? 'border-navy' : 'border-transparent hover:border-line'}`
                 }
               >
                 {item.label}

@@ -1,15 +1,17 @@
 import { useNavigate } from 'react-router';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { btnPrimary, btnSecondary, card, PageHeader, usePdfPreview } from '../../components/admin';
+import { Gift, Grid, Truck, User } from '../../components/Icons';
 import { useAdmin } from '../../context/AdminContext';
 import { formatPrice } from '../../data/products';
-import { ORDER_STATUS_LABELS, ORDER_STATUS_VALUES, type OrderStatus } from '../../services/orders.service';
+import { ORDER_STATUS_LABELS, ORDER_STATUS_VALUES, isSale, type OrderStatus } from '../../services/orders.service';
 import { localDate } from '../../utils/date';
 import { orderRef, salesReport } from '../../utils/salesPdf';
 
 const NAVY = '#0f2a5f';
 
 const STATUS_DOT: Record<OrderStatus, string> = {
+  EN_TRANSITO: 'bg-purple-500', DEVUELTO: 'bg-red-500',
   PENDIENTE: 'bg-amber-500',
   CONFIRMADO: 'bg-sky-500',
   EMPACADO: 'bg-indigo-500',
@@ -67,7 +69,7 @@ export default function Dashboard() {
   const { open, viewer } = usePdfPreview();
   const { orders, customers, products, currentUser } = useAdmin();
 
-  const valid = orders.filter(o => o.status !== 'CANCELADO');
+  const valid = orders.filter(isSale);
   const sum = (list: typeof orders) => list.reduce((s, o) => s + o.total, 0);
 
   const week = dayRange(7);
@@ -95,6 +97,30 @@ export default function Dashboard() {
   const maxTop = Math.max(1, ...top.map(p => p.revenue));
 
   const firstName = currentUser?.name?.split(' ')[0] || 'equipo';
+  const isAdmin = currentUser?.role === 'ADMIN';
+
+  const shortcuts = [
+    { label: 'Productos', hint: `${products.length} en el catálogo`, to: '/admin/products', tint: 'bg-[#dfe5f5] text-navy', icon: <Grid size={20} /> },
+    { label: 'Pedidos', hint: `${pending.length} por procesar`, to: '/admin/orders', tint: 'bg-[#ffdee4] text-brand-red', icon: <Truck size={20} /> },
+    ...(isAdmin ? [
+      { label: 'Descuentos', hint: 'Códigos y promociones', to: '/admin/descuentos', tint: 'bg-[#fdf0c4] text-[#8a6100]', icon: <Gift size={20} /> },
+      { label: 'Empleados', hint: 'Recursos Humanos', to: '/admin/rrhh/empleados', tint: 'bg-[#e8dff9] text-[#5b3fa8]', icon: <User size={20} /> },
+    ] : [
+      { label: 'Clientes', hint: `${customers.length} registrados`, to: '/admin/customers', tint: 'bg-[#fdf0c4] text-[#8a6100]', icon: <User size={20} /> },
+      { label: 'Recibos', hint: 'PDF y reportes', to: '/admin/documents', tint: 'bg-[#e8dff9] text-[#5b3fa8]', icon: <Gift size={20} /> },
+    ]),
+  ];
+
+  const active = products.filter(p => p.isActive !== false);
+  const soldOut = active.filter(p => p.stock <= 0).length;
+  const running = active.filter(p => p.stock > 0 && p.stock <= 5).length;
+  const samplePhotos = active.filter(p => !p.image.startsWith('/')).length;
+  const tasks = [
+    { count: pending.length, text: 'pedidos por preparar y enviar', to: '/admin/orders', urgent: true },
+    { count: soldOut, text: 'productos agotados', to: '/admin/products', urgent: true },
+    { count: running, text: 'productos por agotarse', to: '/admin/products', urgent: false },
+    { count: samplePhotos, text: 'productos sin foto propia', to: '/admin/products', urgent: false },
+  ].filter(t => t.count > 0);
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4 md:p-8">
@@ -102,6 +128,35 @@ export default function Dashboard() {
         <button onClick={() => open(() => salesReport(orders, 'Todas las fechas'))} className={btnSecondary}>Reporte de ventas PDF</button>
         <button onClick={() => navigate('/admin/products')} className={btnPrimary}>Gestionar productos</button>
       </PageHeader>
+
+      <nav aria-label="Accesos rápidos" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {shortcuts.map(item => (
+          <button key={item.label} type="button" onClick={() => navigate(item.to)} className={`${card} group flex items-center gap-3 p-4 text-left transition-transform hover:-translate-y-0.5`}>
+            <span className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl ${item.tint}`}>{item.icon}</span>
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-ink group-hover:text-navy">{item.label}</span>
+              <span className="block truncate text-xs text-stone">{item.hint}</span>
+            </span>
+          </button>
+        ))}
+      </nav>
+
+      <section className={`${card} p-5`}>
+        <h2>Para hacer hoy</h2>
+        {tasks.length === 0 ? <p className="mt-3 text-sm text-stone">Todo al día. No hay nada pendiente.</p> : (
+          <ul className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {tasks.map(task => (
+              <li key={task.text}>
+                <button type="button" onClick={() => navigate(task.to)} className="flex w-full items-center gap-3 rounded-xl bg-cream p-3 text-left hover:shadow-md">
+                  <span className={`flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sm font-bold text-white ${task.urgent ? 'bg-brand-red' : 'bg-navy'}`}>{task.count}</span>
+                  <span className="flex-1 text-sm text-ink">{task.text}</span>
+                  <span aria-hidden className="text-stone">→</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <div className={`${card} grid grid-cols-2 overflow-hidden xl:grid-cols-4`}>
         <Stat label="Ventas (7 días)" value={formatPrice(weekTotal)} trend={trend}

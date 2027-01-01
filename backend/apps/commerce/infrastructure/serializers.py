@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.commerce.application.payments import checkout_url
+from apps.commerce.application.shipments import shipment_data
 from apps.commerce.application.use_cases.shipping import normalize
 from apps.commerce.infrastructure.models import (
     Cart, CartItem, Order, OrderLine, OrderStatusHistory, ShippingSettings, ShippingZone,
@@ -38,7 +40,7 @@ class CartSerializer(serializers.ModelSerializer):
 class OrderLineSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderLine
-        fields = ['id', 'variant', 'product_name', 'quantity', 'unit_price', 'subtotal']
+        fields = ['id', 'variant', 'product_name', 'sku', 'presentation', 'quantity', 'unit_price', 'subtotal']
 
 
 class OrderStatusHistorySerializer(serializers.ModelSerializer):
@@ -60,8 +62,16 @@ class OrderSerializer(serializers.ModelSerializer):
             'id', 'customer', 'customer_name', 'customer_email', 'customer_phone', 'status',
             'shipping_city', 'shipping_address', 'payment_method', 'delivery_method',
             'subtotal', 'shipping_cost', 'discount_amount', 'discount_reason', 'delivery_estimate', 'total', 'lines', 'status_history', 'created_at',
+            'number', 'channel', 'seller', 'seller_name', 'discount_code', 'payment_status', 'shipping_quote_pending',
         ]
         read_only_fields = fields
+
+    def to_representation(self, order):
+        output = super().to_representation(order)
+        shipment = getattr(order, 'shipment', None)
+        output['shipment'] = shipment_data(shipment) if shipment else None
+        output['pay_url'] = checkout_url(order)
+        return output
 
 
 class CheckoutRequestSerializer(serializers.Serializer):
@@ -70,6 +80,7 @@ class CheckoutRequestSerializer(serializers.Serializer):
     payment_method = serializers.CharField(max_length=50)
     delivery_method = serializers.CharField(max_length=50)
     shipping_department = serializers.CharField(max_length=80, required=False, allow_blank=True, default='')
+    discount_code = serializers.CharField(max_length=20, required=False, allow_blank=True, default='')
 
 
 class UpdateOrderStatusSerializer(serializers.Serializer):
@@ -91,7 +102,7 @@ class ShippingZoneSerializer(serializers.ModelSerializer):
         model = ShippingZone
         fields = [
             'id', 'department', 'city', 'cost', 'free_from', 'min_days', 'max_days',
-            'cash_on_delivery', 'is_active',
+            'cash_on_delivery', 'is_active', 'requires_quote',
         ]
         extra_kwargs = {'cost': {'min_value': 0}, 'free_from': {'min_value': 0}}
 

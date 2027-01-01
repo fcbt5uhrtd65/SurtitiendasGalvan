@@ -1,4 +1,7 @@
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import SimpleRouter
+
+from apps.identity.interfaces.user_views import StaffUserViewSet
 
 from apps.identity.interfaces.views import (
     ChangePasswordView,
@@ -10,7 +13,11 @@ from apps.identity.interfaces.views import (
     RegisterView,
 )
 
+router = SimpleRouter()
+router.register('users', StaffUserViewSet, basename='staff-user')
+
 urlpatterns = [
+    path('', include(router.urls)),
     path('login/', LoginView.as_view(), name='auth-login'),
     path('refresh/', RefreshView.as_view(), name='auth-refresh'),
     path('register/', RegisterView.as_view(), name='auth-register'),

@@ -1,3 +1,4 @@
+import { checkCode } from '../services/sales.service';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useStore } from '../context/StoreContext';
@@ -75,6 +76,26 @@ export default function Checkout() {
   const rate = quote?.available ? quote : null;
   const [saved, setSaved] = useState<Address[]>([]);
   const [remember, setRemember] = useState(true);
+  const [codeText, setCodeText] = useState(() => sessionStorage.getItem('sg_codigo') ?? '');
+  const [code, setCode] = useState<{ code: string; amount: number; subtotal: number } | null>(null);
+  const [codeError, setCodeError] = useState('');
+
+  const applyCode = async () => {
+    setCodeError('');
+    try {
+      const result = await checkCode(codeText.trim(), cartTotal);
+      setCode({ code: result.code, amount: Number(result.amount), subtotal: cartTotal });
+    } catch (e) {
+      setCode(null);
+      setCodeError(e instanceof ApiError ? e.message : 'No se pudo revisar el código.');
+    }
+  };
+
+  useEffect(() => {
+    if (cartTotal > 0 && sessionStorage.getItem('sg_codigo')) applyCode();
+    // solo al entrar o cuando termina de cargar el carrito
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartTotal > 0]);
 
   const useAddress = (address: Address) => {
     setDestination({ department: address.department, city: address.city });
@@ -110,10 +131,14 @@ export default function Checkout() {
 
   const shipping = delivery === 'store' ? 0 : rate?.cost ?? 0;
   const shippingKnown = delivery === 'store' || rate !== null;
-  const shippingText = !shippingKnown ? 'Por calcular' : shipping === 0 ? 'Gratis' : formatPrice(shipping);
+  const toQuote = delivery === 'home' && !!rate?.requiresQuote;
+  const shippingText = !shippingKnown ? 'Por calcular' : toQuote ? 'Se cotiza' : shipping === 0 ? 'Gratis' : formatPrice(shipping);
   const cashAllowed = delivery === 'store' || rate?.cashOnDelivery !== false;
   const isLoyaltyMilestone = countValidPurchases(orders) + 1 === LOYALTY_MILESTONE_ORDER_NUMBER;
-  const discount = isLoyaltyMilestone ? Math.round(cartTotal * LOYALTY_DISCOUNT_RATE) : 0;
+  const loyalty = isLoyaltyMilestone ? Math.round(cartTotal * LOYALTY_DISCOUNT_RATE) : 0;
+  // El servidor aplica un solo descuento: el que más convenga.
+  const codeAmount = code && code.subtotal === cartTotal ? code.amount : 0;
+  const discount = Math.max(loyalty, codeAmount);
   const total = cartTotal + shipping - discount;
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
 
@@ -153,6 +178,7 @@ export default function Checkout() {
           : [form.address, destination.department, form.notes].map(v => v.trim()).filter(Boolean).join(' · ').slice(0, 255),
         paymentMethod: paymentLabel[payment],
         deliveryMethod: deliveryLabel[delivery],
+        discountCode: codeAmount ? code?.code : undefined,
       });
       // Si la cuenta no tenía teléfono, queda guardado para no volver a pedirlo.
       if (currentUser && !currentUser.phone) {
@@ -368,12 +394,22 @@ export default function Checkout() {
                 </div>
               ))}
             </div>
+            <div className="mt-4 border-t border-gray-100 pt-4">
+              <div className="flex gap-2">
+                <input value={codeText} onChange={e => setCodeText(e.target.value.toUpperCase())} placeholder="Código de descuento" aria-label="Código de descuento"
+                  onKeyDown={e => { if (e.key === 'Enter') applyCode(); }} className="min-w-0 flex-1 border border-gray-200 px-3 py-2 text-sm outline-none focus:border-navy" />
+                <button type="button" onClick={applyCode} disabled={!codeText.trim()} className="border border-navy px-4 text-sm font-semibold text-navy disabled:opacity-40">Aplicar</button>
+              </div>
+              {codeError && <p role="alert" className="mt-1.5 text-xs text-red-600">{codeError}</p>}
+              {codeAmount > 0 && <p className="mt-1.5 text-xs text-green-700">Código {code?.code}: ahorras {formatPrice(codeAmount)}{loyalty >= codeAmount && '. Tu descuento de fidelidad es mayor y es el que se aplica'}.</p>}
+              {code && code.subtotal !== cartTotal && <p className="mt-1.5 text-xs text-gray-500">El carrito cambió: vuelve a aplicar el código.</p>}
+            </div>
             <div className="border-t border-gray-100 mt-4 pt-4 space-y-2 text-sm">
               <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{formatPrice(cartTotal)}</span></div>
               <div className="flex justify-between text-gray-500"><span>Envío</span><span>{shippingText}</span></div>
               {discount > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Descuento fidelidad (10ª compra)</span>
+                  <span className="text-gray-500">{codeAmount > loyalty ? `Código ${code?.code}` : 'Descuento fidelidad (10ª compra)'}</span>
                   <span className="text-green-600 font-medium">-{formatPrice(discount)}</span>
                 </div>
               )}

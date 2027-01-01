@@ -13,7 +13,7 @@ const message = (e: unknown) => (e instanceof ApiError ? e.message : 'No se pudo
 
 interface Draft {
   id?: string; isDefault: boolean; department: string; city: string; cost: string; freeFrom: string;
-  minDays: string; maxDays: string; cashOnDelivery: boolean; isActive: boolean;
+  minDays: string; maxDays: string; cashOnDelivery: boolean; isActive: boolean; requiresQuote: boolean;
 }
 
 const toDraft = (z?: ShippingZone): Draft => ({
@@ -21,7 +21,7 @@ const toDraft = (z?: ShippingZone): Draft => ({
   department: z?.department ?? '', city: z?.city ?? '',
   cost: z ? String(z.cost) : '', freeFrom: z?.freeFrom != null ? String(z.freeFrom) : '',
   minDays: String(z?.minDays ?? 1), maxDays: String(z?.maxDays ?? 3),
-  cashOnDelivery: z?.cashOnDelivery ?? true, isActive: z?.isActive ?? true,
+  cashOnDelivery: z?.cashOnDelivery ?? true, isActive: z?.isActive ?? true, requiresQuote: z?.requiresQuote ?? false,
 });
 
 const placeName = (z: ShippingZone) => (!z.department ? 'Resto del país' : z.city || z.department);
@@ -48,7 +48,7 @@ export default function AdminShipping() {
     e.preventDefault();
     if (!draft) return;
     if (!draft.isDefault && !draft.department) { setFormError('Elige el departamento.'); return; }
-    if (draft.cost.trim() === '') { setFormError('Escribe el costo del envío (0 si es gratis).'); return; }
+    if (!draft.requiresQuote && draft.cost.trim() === '') { setFormError('Escribe el costo del envío (0 si es gratis).'); return; }
     setBusy(true);
     setFormError('');
     try {
@@ -56,7 +56,7 @@ export default function AdminShipping() {
         id: draft.id, department: draft.department, city: draft.city,
         cost: Number(draft.cost), freeFrom: draft.freeFrom.trim() === '' ? null : Number(draft.freeFrom),
         minDays: Number(draft.minDays), maxDays: Number(draft.maxDays),
-        cashOnDelivery: draft.cashOnDelivery, isActive: draft.isActive,
+        cashOnDelivery: draft.cashOnDelivery, isActive: draft.isActive, requiresQuote: draft.requiresQuote,
       });
       await load();
       setDraft(null);
@@ -106,7 +106,7 @@ export default function AdminShipping() {
             </div>
             <p className="text-right text-base font-bold text-gray-900 md:text-left">{zone.cost === 0 ? 'Gratis' : formatPrice(zone.cost)}</p>
             <p className="text-sm text-gray-600">{zone.freeFrom != null ? <>Gratis desde <span className="font-semibold text-green-700">{formatPrice(zone.freeFrom)}</span></> : 'Sin envío gratis'}</p>
-            <p className="text-sm text-gray-600">{daysText(zone)}<span className="block text-xs text-gray-400">{zone.cashOnDelivery ? 'Acepta contra entrega' : 'Sin contra entrega'}</span></p>
+            <p className="text-sm text-gray-600">{daysText(zone)}<span className="block text-xs text-gray-400">{zone.requiresQuote ? 'Se cotiza' : zone.cashOnDelivery ? 'Acepta contra entrega' : 'Sin contra entrega'}</span></p>
             <div className="col-span-2 flex gap-2 md:col-span-1 md:justify-end">
               <button className={btnSecondary} onClick={() => { setFormError(''); setNotice(''); setDraft(toDraft(zone)); }}>Editar</button>
               {zone.department && <button className={btnSecondary} onClick={() => remove(zone)}>Eliminar</button>}
@@ -159,6 +159,10 @@ export default function AdminShipping() {
                 <input className={input} type="number" min="0" max="60" required value={draft.maxDays} onChange={e => set({ maxDays: e.target.value })} />
               </label>
             </div>
+            <label className="flex items-center gap-2.5 text-sm text-gray-700">
+              <input type="checkbox" checked={draft.requiresQuote} onChange={e => setDraft({ ...draft, requiresQuote: e.target.checked })} />
+              El envío se cotiza aparte (el costo se define en cada pedido)
+            </label>
             <label className="mt-4 flex items-center gap-2.5 text-sm text-gray-700">
               <input type="checkbox" checked={draft.cashOnDelivery} onChange={e => set({ cashOnDelivery: e.target.checked })} />
               Permitir pago contra entrega

@@ -1,8 +1,10 @@
+import ReferralCard from '../components/ReferralCard';
+import { orderRef } from '../utils/orderRef';
 import { Link, useNavigate } from 'react-router';
 import { useStore } from '../context/StoreContext';
 import { STAFF_ROLES } from '../context/AdminContext';
 import { formatPrice } from '../data/products';
-import { LOYALTY_MILESTONE_ORDER_NUMBER, ORDER_STATUS_LABELS, countValidPurchases } from '../services/orders.service';
+import { LOYALTY_MILESTONE_ORDER_NUMBER, ORDER_STATUS_LABELS, countValidPurchases, isSale } from '../services/orders.service';
 import { Package, Heart, MapPin, CreditCard, Gift, Bell, HelpCircle, LogOut, ChevronRight, User, Shield } from '../components/Icons';
 
 const LINKS = [
@@ -29,15 +31,15 @@ export default function Account() {
         <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center border border-line text-navy"><User size={24} /></span>
         <h1 className="mb-2 text-3xl text-navy">Mi cuenta</h1>
         <p className="mb-8 text-sm text-stone">Inicia sesión para ver tus pedidos y favoritos.</p>
-        <Link to="/login" className="block rounded-md bg-navy py-3.5 text-sm font-semibold text-white">Iniciar sesión</Link>
-        <Link to="/register" className="mt-3 block rounded-md border border-line py-3.5 text-sm font-semibold text-ink hover:border-ink">Crear cuenta</Link>
+        <Link to="/login" className="btn-dark w-full py-4 text-sm">Iniciar sesión</Link>
+        <Link to="/register" className="btn-soft mt-3 w-full py-4 text-sm">Crear cuenta</Link>
       </div>
     );
   }
 
   const validPurchases = countValidPurchases(orders);
   const earned = validPurchases >= LOYALTY_MILESTONE_ORDER_NUMBER;
-  const totalSpent = orders.filter(o => o.status !== 'CANCELADO').reduce((sum, o) => sum + o.total, 0);
+  const totalSpent = orders.filter(isSale).reduce((sum, o) => sum + o.total, 0);
   const saved = products.filter(p => favorites.includes(p.id));
   const stats = [
     { label: 'Pedidos', value: String(orders.length), to: '/orders' },
@@ -86,7 +88,7 @@ export default function Account() {
             {stats.map(stat => (
               <Link key={stat.label} to={stat.to} className="min-w-0 px-3 py-5 hover:bg-cream md:px-6">
                 <dt className="text-[10px] uppercase tracking-[0.14em] text-stone">{stat.label}</dt>
-                <dd className="mt-1 truncate text-xl font-semibold text-navy md:text-2xl">{stat.value}</dd>
+                <dd className="mt-1 text-[15px] font-semibold text-navy sm:text-xl md:text-2xl">{stat.value}</dd>
               </Link>
             ))}
           </dl>
@@ -107,7 +109,7 @@ export default function Account() {
                   <li key={order.id}>
                     <Link to="/orders" className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-cream">
                       <span>
-                        <span className="block text-sm font-semibold text-ink">{order.id}</span>
+                        <span className="block text-sm font-semibold text-ink">Pedido #{orderRef(order)}</span>
                         <span className="block text-xs text-stone">{order.date} · {order.items.length} {order.items.length === 1 ? 'producto' : 'productos'}</span>
                       </span>
                       <span className={`text-xs font-semibold ${order.status === 'CANCELADO' ? 'text-brand-red' : 'text-navy'}`}>{ORDER_STATUS_LABELS[order.status]}</span>
@@ -131,6 +133,8 @@ export default function Account() {
               ))}
             </div>
           </section>
+
+          <ReferralCard />
 
           {saved.length > 0 && (
             <section>

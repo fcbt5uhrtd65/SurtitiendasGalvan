@@ -48,7 +48,8 @@ class ShippingQuoteView(APIView):
             return Response({'available': False})
         return Response({
             'available': True,
-            'cost': cost_for(zone, subtotal),
+            'cost': 0 if zone.requires_quote else cost_for(zone, subtotal),
+            'requires_quote': zone.requires_quote,
             'free_from': zone.free_from,
             'estimate': estimate_for(zone),
             'cash_on_delivery': zone.cash_on_delivery,

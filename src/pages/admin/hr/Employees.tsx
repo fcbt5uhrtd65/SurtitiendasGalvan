@@ -8,8 +8,8 @@ import { CONTRACTS, STATUS_LABELS, type Lists } from './fields';
 import { Alert, Chip, Empty, errorText, input, shortDate, useLoad } from './ui';
 
 const load = async () => {
-  const [employees, sedes, options] = await Promise.all([hr.listEmployees(), hr.listSedes(), hr.listOptions()]);
-  return { employees, sedes, options };
+  const [employees, sedes, options, settings] = await Promise.all([hr.listEmployees(), hr.listSedes(), hr.listOptions(), hr.listFieldSettings()]);
+  return { employees, sedes, options, settings };
 };
 
 const fullName = (e: hr.Employee) => `${e.first_name} ${e.last_name}`;
@@ -32,7 +32,7 @@ function downloadCsv(name: string, rows: (string | number)[][]) {
 }
 
 export default function HrEmployees() {
-  const { value: { employees, sedes, options }, loading, error, setError, reload } = useLoad(load, { employees: [] as hr.Employee[], sedes: [] as hr.Sede[], options: [] as hr.Option[] });
+  const { value: { employees, sedes, options, settings }, loading, error, setError, reload } = useLoad(load, { employees: [] as hr.Employee[], sedes: [] as hr.Sede[], options: [] as hr.Option[], settings: [] as hr.FieldSetting[] });
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState({ area: '', position: '', sede: '', status: 'vigentes', record: '', contract: '' });
   const [sort, setSort] = useState<'name' | 'position' | 'completion'>('name');
@@ -41,7 +41,7 @@ export default function HrEmployees() {
   const { open: openPdf, viewer } = usePdfPreview();
 
   const names = (kind: hr.Option['kind']) => options.filter(o => o.kind === kind).map(o => o.name);
-  const lists: Lists = { areas: names('AREA'), positions: names('CARGO'), schedules: names('HORARIO'), sedes: sedes.map(s => [s.id, s.name]) };
+  const lists: Lists = { areas: names('AREA'), positions: names('CARGO'), schedules: names('HORARIO'), sedes: sedes.map(s => [s.id, s.name]), settings };
   const set = (key: keyof typeof filters, value: string) => setFilters(f => ({ ...f, [key]: value }));
 
   const rows = useMemo(() => employees.filter(e => {

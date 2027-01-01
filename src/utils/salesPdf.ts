@@ -2,7 +2,8 @@ import { jsPDF } from 'jspdf';
 import logoUrl from '../assets/logo.png';
 import { BUSINESS } from '../data/company';
 import { formatPrice } from '../data/products';
-import { ORDER_STATUS_LABELS, type Order } from '../services/orders.service';
+import { orderRef } from './orderRef';
+import { ORDER_STATUS_LABELS, isSale, type Order } from '../services/orders.service';
 import { pesosToWords } from './numberToWords';
 
 type RGB = [number, number, number];
@@ -36,7 +37,7 @@ const businessLines = () =>
     .filter(Boolean) as string[];
 
 /** Referencia corta y legible del pedido (los ids reales son UUID). */
-export const orderRef = (order: Order) => (order.id.length > 14 ? order.id.slice(0, 8).toUpperCase() : order.id);
+export { orderRef };
 
 export interface PdfDocument {
   doc: jsPDF;
@@ -396,7 +397,7 @@ export async function buildReport(spec: ReportSpec): Promise<PdfDocument> {
 }
 
 export function salesReport(orders: Order[], period: string) {
-  const valid = orders.filter(o => o.status !== 'CANCELADO');
+  const valid = orders.filter(isSale);
   const total = valid.reduce((s, o) => s + o.total, 0);
   return buildReport({
     title: 'Reporte de ventas',

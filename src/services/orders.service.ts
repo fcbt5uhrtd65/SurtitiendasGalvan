@@ -1,15 +1,17 @@
 import { apiFetch, apiFetchAll } from './http';
 
-export const ORDER_STATUS_VALUES = ['PENDIENTE', 'CONFIRMADO', 'EMPACADO', 'ENVIADO', 'ENTREGADO', 'CANCELADO'] as const;
+export const ORDER_STATUS_VALUES = ['PENDIENTE', 'CONFIRMADO', 'EMPACADO', 'ENVIADO', 'ENTREGADO', 'CANCELADO', 'EN_TRANSITO', 'DEVUELTO'] as const;
 export type OrderStatus = (typeof ORDER_STATUS_VALUES)[number];
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDIENTE: 'Pendiente',
   CONFIRMADO: 'Confirmado',
   EMPACADO: 'Empacado',
-  ENVIADO: 'Enviado',
+  ENVIADO: 'Enviado', EN_TRANSITO: 'En tránsito',
   ENTREGADO: 'Entregado',
   CANCELADO: 'Cancelado',
+
+  DEVUELTO: 'Devuelto',
 };
 
 export const ORDER_STATUS_COLORS: Record<OrderStatus, string> = {
@@ -19,16 +21,32 @@ export const ORDER_STATUS_COLORS: Record<OrderStatus, string> = {
   ENVIADO: 'bg-purple-100 text-purple-700 border-purple-200',
   ENTREGADO: 'bg-green-100 text-green-700 border-green-200',
   CANCELADO: 'bg-red-100 text-red-600 border-red-200',
+  EN_TRANSITO: 'bg-purple-100 text-purple-700 border-purple-200',
+  DEVUELTO: 'bg-red-100 text-red-600 border-red-200',
 };
 
 export const ORDER_STATUS_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   PENDIENTE: ['CONFIRMADO', 'CANCELADO'],
   CONFIRMADO: ['EMPACADO', 'CANCELADO'],
   EMPACADO: ['ENVIADO', 'CANCELADO'],
-  ENVIADO: ['ENTREGADO'],
-  ENTREGADO: [],
+  ENVIADO: ['EN_TRANSITO', 'ENTREGADO', 'DEVUELTO'],
+  EN_TRANSITO: ['ENTREGADO', 'DEVUELTO'],
+  ENTREGADO: ['DEVUELTO'],
   CANCELADO: [],
+  DEVUELTO: [],
 };
+
+/** Cuenta como venta: ni cancelado ni devuelto. */
+export const isSale = (order: { status: OrderStatus }) => order.status !== 'CANCELADO' && order.status !== 'DEVUELTO';
+
+export const PAYMENT_LABELS = { PENDIENTE: 'Pago pendiente', PAGADO: 'Pagado', RECHAZADO: 'Pago rechazado', REEMBOLSADO: 'Reembolsado' } as const;
+export type PaymentStatus = keyof typeof PAYMENT_LABELS;
+
+export interface Shipment {
+  carrier: string; carrier_name: string; tracking_number: string; tracking_url: string; status: string; status_label: string;
+  postal_code: string; cost: string | null; dispatched_at: string | null; estimated_at: string | null; delivered_at: string | null;
+  events: { status: string; label: string; description: string; location: string; date: string }[];
+}
 
 export interface OrderItem {
   productId: string;
@@ -58,6 +76,15 @@ export interface Order {
   paymentMethod: string;
   deliveryMethod: string;
   deliveryEstimate: string;
+  number: string;
+  channel: 'ONLINE' | 'TIENDA';
+  seller: string;
+  sellerName: string;
+  discountCode: string;
+  paymentStatus: PaymentStatus;
+  quotePending: boolean;
+  shipment: Shipment | null;
+  payUrl: string;
 }
 
 // La compra número 10 (sin contar canceladas) recibe un 10% de descuento único — la lógica real vive en el backend
@@ -80,6 +107,7 @@ export interface CheckoutDetails {
   shippingAddress: string;
   paymentMethod: string;
   deliveryMethod: string;
+  discountCode?: string;
 }
 
 interface OrderLineDTO {
@@ -110,9 +138,18 @@ interface OrderDTO {
   total: string;
   lines: OrderLineDTO[];
   created_at: string;
+  number?: string;
+  channel?: 'ONLINE' | 'TIENDA';
+  seller?: string | null;
+  seller_name?: string;
+  discount_code?: string;
+  payment_status?: PaymentStatus;
+  shipping_quote_pending?: boolean;
+  shipment?: Shipment | null;
+  pay_url?: string;
 }
 
-function adaptOrder(dto: OrderDTO): Order {
+export function adaptOrder(dto: OrderDTO): Order {
   return {
     id: dto.id,
     customerId: dto.customer,
@@ -141,6 +178,15 @@ function adaptOrder(dto: OrderDTO): Order {
     paymentMethod: dto.payment_method,
     deliveryMethod: dto.delivery_method,
     deliveryEstimate: dto.delivery_estimate ?? '',
+    number: dto.number ?? '',
+    channel: dto.channel ?? 'ONLINE',
+    seller: dto.seller ?? '',
+    sellerName: dto.seller_name ?? '',
+    discountCode: dto.discount_code ?? '',
+    paymentStatus: dto.payment_status ?? 'PENDIENTE',
+    quotePending: dto.shipping_quote_pending ?? false,
+    shipment: dto.shipment ?? null,
+    payUrl: dto.pay_url ?? '',
   };
 }
 
@@ -165,6 +211,7 @@ export async function checkout(items: CartSyncItem[], details: CheckoutDetails):
       payment_method: details.paymentMethod,
       delivery_method: details.deliveryMethod,
       shipping_department: details.shippingDepartment,
+      discount_code: details.discountCode ?? '',
     }),
   });
   return adaptOrder(dto);

@@ -11,7 +11,8 @@ export default function Policies({ readOnly = false }: { readOnly?: boolean }) {
   const { value, loading, error, setError, reload } = useLoad(hr.listPolicies, [] as hr.Policy[]);
   const [category, setCategory] = useState<hr.PolicyCategory>('REGLAMENTO');
   const [query, setQuery] = useState('');
-  const [creating, setCreating] = useState<{ title: string; file: File | null } | null>(null);
+  const [creating, setCreating] = useState<{ title: string; file: File | null; description: string; sedes: string[]; visible_from: string; visible_until: string } | null>(null);
+  const sedes = useLoad(async () => (readOnly ? [] : hr.listSedes()), [] as hr.Sede[]);
   const [history, setHistory] = useState<string | null>(null);
   const rows = value.filter(p => p.category === category && p.title.toLowerCase().includes(query.toLowerCase()));
 
@@ -22,7 +23,7 @@ export default function Policies({ readOnly = false }: { readOnly?: boolean }) {
   return (
     <>
       <PageHeader title="Normativa de la empresa" subtitle={readOnly ? 'Documentos vigentes' : 'Lo que publiques aquí lo ven todos los empleados en su portal'}>
-        {!readOnly && <button onClick={() => setCreating({ title: '', file: null })} className={btnPrimary}>+ Nuevo documento</button>}
+        {!readOnly && <button onClick={() => setCreating({ title: '', file: null, description: '', sedes: [], visible_from: '', visible_until: '' })} className={btnPrimary}>+ Nuevo documento</button>}
       </PageHeader>
       <Alert text={error} onClose={() => setError('')} />
       <div className="mb-3 flex gap-1 overflow-x-auto" role="tablist">
@@ -44,7 +45,8 @@ export default function Policies({ readOnly = false }: { readOnly?: boolean }) {
               <div className="flex flex-wrap items-center gap-3">
                 <div className="min-w-[200px] flex-1">
                   <p className="text-sm font-semibold text-gray-900">{p.title} <Chip tone="green">Vigente · v{latest.number}</Chip></p>
-                  <p className="text-xs text-gray-500">Publicado el {shortDate(latest.created_at)}</p>
+                  <p className="text-xs text-gray-500">Publicado el {shortDate(latest.created_at)}{latest.visible_until && ` · visible hasta ${shortDate(latest.visible_until)}`}{p.sedes.length > 0 && !readOnly && ` · ${p.sedes.length} sede(s)`}</p>
+                  {p.description && <p className="text-xs text-gray-600">{p.description}</p>}
                 </div>
                 <button onClick={() => hr.openFile('policy', latest.id).catch(e => setError(errorText(e)))} className={btnPrimary}>Ver</button>
                 {p.versions.length > 1 && <button onClick={() => setHistory(history === p.id ? null : p.id)} className={btnSecondary}>Historial ({p.versions.length})</button>}
@@ -79,12 +81,32 @@ export default function Policies({ readOnly = false }: { readOnly?: boolean }) {
           <Alert text={error} />
           <form className="space-y-3" onSubmit={async e => {
             e.preventDefault();
-            if (creating.file && await run(() => hr.createPolicy(category, creating.title, creating.file!))) setCreating(null);
+            if (creating.file && await run(() => hr.createPolicy({ ...creating, category, file: creating.file! }))) setCreating(null);
           }}>
             <label className="block"><span className={label}>Título</span>
               <input required value={creating.title} onChange={e => setCreating({ ...creating, title: e.target.value })} className={input} /></label>
             <label className="block"><span className={label}>Archivo (PDF, PNG o JPG)</span>
               <input required type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={e => setCreating({ ...creating, file: e.target.files?.[0] ?? null })} className="block w-full text-sm" /></label>
+            <label className="block"><span className={label}>Descripción (opcional)</span>
+              <input value={creating.description} maxLength={300} onChange={e => setCreating({ ...creating, description: e.target.value })} className={input} /></label>
+            <div className="grid grid-cols-2 gap-3">
+              {([['visible_from', 'Visible desde'], ['visible_until', 'Visible hasta']] as const).map(([key, name]) => (
+                <label key={key} className="block"><span className={label}>{name}</span>
+                  <input type="date" value={creating[key]} onChange={e => setCreating({ ...creating, [key]: e.target.value })} className={input} /></label>
+              ))}
+            </div>
+            {sedes.value.length > 0 && (
+              <fieldset><legend className={label}>Sedes (sin marcar = todas)</legend>
+                <div className="flex flex-wrap gap-3">
+                  {sedes.value.map(s => (
+                    <label key={s.id} className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" checked={creating.sedes.includes(s.id)}
+                        onChange={e => setCreating({ ...creating, sedes: e.target.checked ? [...creating.sedes, s.id] : creating.sedes.filter(x => x !== s.id) })} />{s.name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <button className={`${btnPrimary} w-full`}>Publicar</button>
           </form>
         </Modal>

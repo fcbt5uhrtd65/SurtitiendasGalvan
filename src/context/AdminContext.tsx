@@ -37,6 +37,7 @@ interface AdminState {
   saveCategory: (id: string | null, name: string) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
   updateOrderStatus: (id: string, status: ordersService.OrderStatus) => Promise<void>;
+  reloadOrders: () => Promise<void>;
 
   customers: customersService.Customer[];
 }
@@ -126,6 +127,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     return result;
   };
 
+  /** Vuelve a pedir los pedidos tras registrar un pago, una guía o un vendedor. */
+  const reloadOrders = async () => setOrders(await ordersService.listOrders());
+
   const updateOrderStatus = async (id: string, status: ordersService.OrderStatus) => {
     await ordersService.changeOrderStatus(id, status);
     await Promise.all([refreshOrders(), refreshCustomers()]);
@@ -135,7 +139,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     <AdminContext.Provider value={{
       isAuthenticated, authLoading, productsLoading, currentUser, homePath: homePathForRole(currentUser?.role), logout,
       products, categories, addProduct, updateProduct, deleteProduct, setProductsActive, runPromotion,
-      orders, updateOrderStatus, customers, updateCustomer, saveCategory, deleteCategory,
+      orders, updateOrderStatus, reloadOrders, customers, updateCustomer, saveCategory, deleteCategory,
     }}>
       {children}
     </AdminContext.Provider>

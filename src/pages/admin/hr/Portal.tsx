@@ -6,7 +6,8 @@ import { REQUEST_TYPES } from './fields';
 import Policies from './Policies';
 import ProfileForm from '../../../components/ProfileForm';
 import RequestForm from './RequestForm';
-import { statusChip, summary } from './Requests';
+import { Tracking, isOpen, statusChip, summary } from './Requests';
+import { MyAttendance, MyPayroll } from './PortalExtras';
 import { Alert, Empty, errorText, shortDate, useLoad } from './ui';
 
 const load = async () => {
@@ -18,16 +19,16 @@ const load = async () => {
 
 export default function Portal() {
   const { value: { me, requests, slips }, loading, error, setError, reload } = useLoad(load, { me: null as hr.Employee | null, requests: [] as hr.HrRequest[], slips: [] as hr.Payslip[] });
-  const [tab, setTab] = useState<'solicitudes' | 'volantes' | 'normativa' | 'datos'>('solicitudes');
+  const [tab, setTab] = useState<'solicitudes' | 'nomina' | 'horario' | 'volantes' | 'normativa' | 'datos'>('solicitudes');
   const [sent, setSent] = useState(false);
   const { open, viewer } = usePdfPreview();
 
   if (loading) return <Empty>Cargando…</Empty>;
   if (!me) return <div className="p-6"><Alert text={error || 'Tu cuenta todavía no tiene un expediente. Pide a Talento Humano que lo cree.'} /></div>;
 
-  const pending = requests.filter(r => r.status === 'PENDIENTE').length;
+  const pending = requests.filter(isOpen).length;
   const approved = requests.filter(r => r.status === 'APROBADA').length;
-  const sections = [['solicitudes', 'Mis solicitudes'], ['volantes', 'Mis volantes'], ['normativa', 'Reglamento interno'], ['datos', 'Mis datos']] as const;
+  const sections = [['solicitudes', 'Mis solicitudes'], ['nomina', 'Mi nómina'], ['horario', 'Mi asistencia'], ['volantes', 'Mis volantes'], ['normativa', 'Reglamento interno'], ['datos', 'Mis datos']] as const;
   const stats = [['Solicitudes pendientes', pending], ['Aprobadas', approved], ['Volantes', slips.length]] as const;
   const details = [
     ['Documento', me.doc_number], ['Correo', me.email], ['Cargo', me.position], ['Área', me.area], ['Sede', me.sede_name],
@@ -77,8 +78,9 @@ export default function Portal() {
                       {r.review_note && <p className="text-xs text-ink">Nota: {r.review_note}</p>}
                       <div className="mt-2 flex gap-2">
                         <button onClick={() => open(() => buildRequest(r, me))} className={btnSecondary}>PDF</button>
-                        {r.status === 'PENDIENTE' && <button onClick={() => window.confirm('¿Retirar esta solicitud?') && hr.deleteRequest(r.id).then(reload).catch(e => setError(errorText(e)))} className={`${btnSecondary} !text-red-600`}>Retirar</button>}
+                        {isOpen(r) && <button onClick={() => window.confirm('¿Retirar esta solicitud?') && hr.cancelRequest(r.id).then(reload).catch(e => setError(errorText(e)))} className={`${btnSecondary} !text-red-600`}>Retirar</button>}
                       </div>
+                      <Tracking request={r} onChange={reload} onError={setError} />
                     </li>
                   ))}
                 </ul>
@@ -100,6 +102,8 @@ export default function Portal() {
             </section>
           )}
 
+          {tab === 'nomina' && <MyPayroll />}
+          {tab === 'horario' && <MyAttendance />}
           {tab === 'normativa' && <Policies readOnly />}
 
           {tab === 'datos' && <ProfileForm passwordOnly />}

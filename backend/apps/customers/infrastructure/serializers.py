@@ -6,7 +6,7 @@ from apps.customers.infrastructure.models import Customer, CustomerAddress
 class CustomerAddressSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomerAddress
-        fields = ['id', 'label', 'department', 'city', 'address_line', 'is_default']
+        fields = ['id', 'label', 'department', 'city', 'address_line', 'is_default', 'country', 'reference']
 
 
 class CustomerSerializer(serializers.ModelSerializer):
@@ -20,8 +20,15 @@ class CustomerSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'email', 'first_name', 'last_name', 'phone',
             'document_type', 'document_number', 'is_active', 'addresses', 'created_at',
+            'purchase_mode', 'wholesale_code', 'company_name', 'company_id_type', 'company_id_number',
+            'company_phone', 'business_type', 'is_international_distributor', 'notes', 'segments',
         ]
         read_only_fields = ['id', 'created_at']
+
+    def validate(self, attrs):
+        if attrs.get('purchase_mode') == 'MAYORISTA' and not (attrs.get('wholesale_code') or getattr(self.instance, 'wholesale_code', '')):
+            attrs['wholesale_code'] = f'MAY-{str(self.instance.id)[:6].upper()}'
+        return attrs
 
     def update(self, instance, validated_data):
         user_data = validated_data.pop('user', {})
@@ -38,4 +45,9 @@ class CustomerSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         output = super().to_representation(instance)
         output['phone'] = output['phone'] or instance.user.phone
+        # Las notas internas y los segmentos son solo del equipo.
+        request = self.context.get('request')
+        if not request or not (request.user.is_admin_role or request.user.is_vendedor_role):
+            output.pop('notes', None)
+            output.pop('segments', None)
         return output

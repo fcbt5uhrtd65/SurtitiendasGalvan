@@ -5,14 +5,16 @@ import { REQUEST_TYPES } from './fields';
 import { Alert, Empty, useLoad } from './ui';
 
 const load = async () => {
-  const [requests, employees] = await Promise.all([hr.listRequests(), hr.listEmployees()]);
-  return { requests, employees: employees.filter(e => e.status !== 'RETIRADO') };
+  const year = new Date().getFullYear();
+  const [requests, employees, holidays] = await Promise.all([hr.listRequests(), hr.listEmployees(),
+    Promise.all([year - 1, year, year + 1].map(hr.listHolidays)).then(all => all.flat())]);
+  return { requests, employees: employees.filter(e => e.status !== 'RETIRADO'), holidays };
 };
 const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-const TONE = { birthday: 'bg-red-50 text-red-700', request: 'bg-blue-50 text-blue-700', contract: 'bg-amber-50 text-amber-800' };
+const TONE = { birthday: 'bg-red-50 text-red-700', request: 'bg-blue-50 text-blue-700', contract: 'bg-amber-50 text-amber-800', holiday: 'bg-emerald-50 text-emerald-800' };
 
 export default function Calendar() {
-  const { value: { requests, employees }, error } = useLoad(load, { requests: [] as hr.HrRequest[], employees: [] as hr.Employee[] });
+  const { value: { requests, employees, holidays }, error } = useLoad(load, { requests: [] as hr.HrRequest[], employees: [] as hr.Employee[], holidays: [] as { date: string; name: string }[] });
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const y = month.getFullYear(), m = month.getMonth();
   const offset = (month.getDay() + 6) % 7;
@@ -21,6 +23,8 @@ export default function Calendar() {
   const events = (day: number) => {
     const date = iso(y, m, day);
     const list: { tone: keyof typeof TONE; text: string }[] = [];
+    const holiday = holidays.find(h => h.date === date);
+    if (holiday) list.push({ tone: 'holiday', text: holiday.name });
     employees.forEach(e => {
       const name = `${e.first_name} ${e.last_name.split(' ')[0]}`;
       if (e.birth_date?.slice(5) === date.slice(5)) list.push({ tone: 'birthday', text: `Cumple ${name}` });
@@ -39,7 +43,7 @@ export default function Calendar() {
 
   return (
     <>
-      <PageHeader title="Calendario" subtitle="Novedades aprobadas, cumpleaños y fines de contrato">
+      <PageHeader title="Calendario" subtitle="Festivos, novedades aprobadas, cumpleaños y fines de contrato">
         <button onClick={() => move(-1)} aria-label="Mes anterior" className={btnSecondary}>‹</button>
         <span className="min-w-[150px] text-center text-sm font-semibold capitalize text-gray-900">{month.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })}</span>
         <button onClick={() => move(1)} aria-label="Mes siguiente" className={btnSecondary}>›</button>

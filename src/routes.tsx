@@ -1,3 +1,4 @@
+import AdminDiscounts from './pages/admin/Discounts';
 import { createBrowserRouter } from 'react-router';
 import Layout from './components/Layout';
 import Home from './pages/Home';
@@ -21,6 +22,7 @@ import Company from './pages/Company';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ResetPassword from './pages/ResetPassword';
+import AdminUsers from './pages/admin/Users';
 import AdminLogin from './pages/admin/AdminLogin';
 import AdminLayout from './pages/admin/AdminLayout';
 import Dashboard from './pages/admin/Dashboard';
@@ -34,6 +36,9 @@ import HrLayout from './pages/admin/hr/HrLayout';
 import HrEmployees from './pages/admin/hr/Employees';
 import HrRequests from './pages/admin/hr/Requests';
 import HrCalendar from './pages/admin/hr/Calendar';
+import HrPayroll from './pages/admin/hr/Payroll';
+import HrAttendance from './pages/admin/hr/Attendance';
+import HrFields from './pages/admin/hr/FieldSettings';
 import HrPayslips from './pages/admin/hr/Payslips';
 import HrOrgChart from './pages/admin/hr/OrgChart';
 import HrPolicies from './pages/admin/hr/Policies';
@@ -84,7 +89,9 @@ export const router = createBrowserRouter([
       { path: 'products', Component: AdminProducts },
       { path: 'orders', Component: AdminOrders },
       { path: 'shipping', Component: AdminShipping },
+      { path: 'descuentos', Component: AdminDiscounts },
       { path: 'customers', Component: Customers },
+      { path: 'usuarios', Component: AdminUsers },
       { path: 'documents', Component: AdminDocuments },
       { path: 'portal', Component: HrPortal },
       {
@@ -96,6 +103,9 @@ export const router = createBrowserRouter([
           { path: 'solicitudes', Component: HrRequests },
           { path: 'calendario', Component: HrCalendar },
           { path: 'volantes', Component: HrPayslips },
+          { path: 'nomina', Component: HrPayroll },
+          { path: 'asistencia', Component: HrAttendance },
+          { path: 'campos', Component: HrFields },
           { path: 'organigrama', Component: HrOrgChart },
           { path: 'normativa', element: <HrPolicies /> },
           { path: 'sedes', Component: Sedes },

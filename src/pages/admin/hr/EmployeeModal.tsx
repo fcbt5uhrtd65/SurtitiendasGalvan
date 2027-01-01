@@ -4,6 +4,7 @@ import { btnPrimary, btnSecondary } from '../../../components/admin';
 import { formatPrice } from '../../../data/products';
 import * as hr from '../../../services/hr.service';
 import { DOCUMENTS, STATUS_LABELS, tabsFor, type Field, type Lists } from './fields';
+import { Contracts, Images, Reviews, Trajectory } from './EmployeeExtras';
 import { Alert, Chip, Modal, errorText, input, label, shortDate } from './ui';
 
 interface Props {
@@ -30,8 +31,9 @@ export default function EmployeeModal({ employee, employees, lists, startEditing
   const [history, setHistory] = useState<hr.HistoryItem[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState('');
   const tabs = tabsFor(lists);
-  const allTabs = [...tabs.map(t => [t.id, t.label]), ...(employee ? [['documentos', 'Documentos'], ['historial', 'Historial']] : [])];
+  const allTabs = [...tabs.map(t => [t.id, t.label]), ...(employee ? [['documentos', 'Documentos'], ['contratos', 'Contratos'], ['desempeno', 'Desempeño'], ['trayectoria', 'Trayectoria'], ['historial', 'Historial']] : [])];
 
   useEffect(() => { setValues(initial(employee)); setBosses(employee?.bosses ?? []); }, [employee]);
   useEffect(() => {
@@ -46,7 +48,7 @@ export default function EmployeeModal({ employee, employees, lists, startEditing
   const save = () => run(async () => {
     const missing = tabs.flatMap(t => t.fields.map(f => ({ ...f, tab: t.id }))).find(f => f.required && !values[f.key]?.trim());
     if (missing) { setTab(missing.tab); setError(`Completa el campo "${missing.label}".`); return; }
-    const body: Record<string, unknown> = { bosses };
+    const body: Record<string, unknown> = { bosses, change_reason: reason };
     const data: Record<string, string> = {};
     for (const field of tabs.flatMap(t => t.fields)) {
       const value = (values[field.key] ?? '').trim();
@@ -117,6 +119,10 @@ export default function EmployeeModal({ employee, employees, lists, startEditing
       </div>
 
       <Alert text={error} onClose={() => setError('')} />
+      {employee && tab === 'personal' && <Images employee={employee} onSaved={() => onSaved(employee.id)} />}
+      {employee && tab === 'contratos' && <Contracts employee={employee} />}
+      {employee && tab === 'desempeno' && <Reviews employee={employee} />}
+      {employee && tab === 'trayectoria' && <Trajectory employee={employee} />}
 
       {current && (
         <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -124,6 +130,7 @@ export default function EmployeeModal({ employee, employees, lists, startEditing
             <div key={field.key}>
               <label htmlFor={`f-${field.key}`} className={label}>{field.label}{editing && field.required && ' *'}</label>
               {editing ? control(field) : <p className="min-h-[38px] border-b border-gray-100 py-2 text-sm text-gray-900">{display(field)}</p>}
+              {editing && field.help && <p className="mt-1 text-xs text-gray-500">{field.help}</p>}
             </div>
           ))}
           {tab === 'laboral' && (
@@ -190,11 +197,16 @@ export default function EmployeeModal({ employee, employees, lists, startEditing
         <ul className="divide-y divide-gray-100">
           {history.map((item, i) => (
             <li key={i} className="flex flex-wrap justify-between gap-2 py-2.5 text-sm">
-              <span className="text-gray-900">{item.action}</span>
+              <span className="text-gray-900">{item.action}{item.field && <span className="block text-xs text-gray-500">{item.old || 'vacío'} → {item.new || 'vacío'}</span>}</span>
               <span className="text-xs text-gray-500">{item.by} · {new Date(item.date).toLocaleString('es-CO')}</span>
             </li>
           ))}
         </ul>
+      )}
+
+      {editing && employee && (values.salary !== initial(employee).salary || values.position !== initial(employee).position) && (
+        <label className="mt-4 block"><span className={label}>Motivo del cambio de salario o cargo</span>
+          <input value={reason} onChange={e => setReason(e.target.value)} className={input} /></label>
       )}
 
       {editing && (

@@ -25,6 +25,8 @@ DATA_FIELDS = {
     'eps', 'pension_fund', 'severance_fund', 'arl', 'arl_risk', 'compensation_fund',
     'bank', 'account_type', 'account_number', 'account_holder', 'account_holder_document',
     'emergency_name', 'emergency_relationship', 'emergency_phone', 'emergency_phone_alt', 'emergency_address',
+    'salary_type', 'transport_allowance', 'weekly_hours', 'termination_reason', 'work_observations',
+    'biometric_code', 'is_salesperson',
 }
 # Se guardan cifrados.
 SECRET_FIELDS = {'account_number', 'account_holder_document'}

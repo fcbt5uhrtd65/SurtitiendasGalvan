@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import CustomerCrm from './CustomerCrm';
+import { orderRef } from '../../utils/orderRef';
+import { useEffect, useState } from 'react';
 import { btnPrimary, btnSecondary } from '../../components/admin';
 import { ApiError } from '../../services/http';
 import { useAdmin } from '../../context/AdminContext';
@@ -22,7 +25,9 @@ export default function Customers() {
       setError(e instanceof ApiError ? e.message : 'No se pudo guardar el cliente.');
     }
   };
-  const [search, setSearch] = useState('');
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(params.get('q') ?? '');
+  useEffect(() => { const q = params.get('q'); if (q !== null) setSearch(q); }, [params]);
   const [sort, setSort] = useState<SortKey>('spent-desc');
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -215,6 +220,8 @@ export default function Customers() {
                 </div>
               )}
 
+              {canEdit && <CustomerCrm key={selectedCustomer.id} id={selectedCustomer.id} />}
+
               {/* Stats */}
               <div className="grid grid-cols-2 divide-x divide-y divide-gray-100 border-b border-gray-100">
                 {[
@@ -238,7 +245,7 @@ export default function Customers() {
                     {customerOrders.map(o => (
                       <div key={o.id} className="border border-gray-100 rounded-md p-2.5 text-xs">
                         <div className="flex justify-between items-center mb-1">
-                          <span className="font-mono font-bold text-gray-600">{o.id}</span>
+                          <span className="font-mono font-bold text-gray-600">#{orderRef(o)}</span>
                           <span className="font-bold text-gray-900">{formatPrice(o.total)}</span>
                         </div>
                         <div className="flex justify-between text-gray-400">
