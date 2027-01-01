@@ -18,17 +18,18 @@ from rest_framework.views import APIView
 from apps.hr import models, serializers
 from apps.hr.constants import EMPLOYEE_DOCUMENTS, SECRET_FIELDS
 from apps.identity.infrastructure.models import Role, User
-from apps.identity.interfaces.permissions import HasRole, IsAdmin
+from apps.identity.interfaces.permissions import HasRole, IsHR
 
 PARSERS = [JSONParser, MultiPartParser, FormParser]
 
 
 class IsStaffMember(HasRole):
-    allowed_roles = {Role.Name.ADMIN, Role.Name.VENDEDOR, Role.Name.CONTABILIDAD, Role.Name.EMPLEADO}
+    allowed_roles = {Role.Name.ADMIN, Role.Name.VENDEDOR, Role.Name.CONTABILIDAD, Role.Name.EMPLEADO,
+                     Role.Name.RRHH, Role.Name.PEDIDOS, Role.Name.SEGURIDAD_SALUD}
 
 
 def is_admin(request) -> bool:
-    return request.user.role.name == Role.Name.ADMIN
+    return request.user.role.name in (Role.Name.ADMIN, Role.Name.RRHH)
 
 
 def my_employee(request):
@@ -44,7 +45,7 @@ def log(employee, request, text: str) -> None:
 
 
 class SoftDeleteViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsAdmin]
+    permission_classes = [IsHR]
 
     def perform_destroy(self, instance):
         instance.soft_delete()
@@ -191,7 +192,7 @@ class EmployeeViewSet(SoftDeleteViewSet):
 
 
 class EmployeeDocumentDeleteView(APIView):
-    permission_classes = [IsAdmin]
+    permission_classes = [IsHR]
 
     def delete(self, request, pk):
         document = models.EmployeeDocument.objects.filter(pk=pk).first()
@@ -320,7 +321,7 @@ class PolicyViewSet(SoftDeleteViewSet):
     parser_classes = PARSERS
 
     def get_permissions(self):
-        return [IsStaffMember()] if self.action in ('list', 'retrieve') else [IsAdmin()]
+        return [IsStaffMember()] if self.action in ('list', 'retrieve') else [IsHR()]
 
     def get_queryset(self):
         rows = models.Policy.objects.prefetch_related('versions', 'sedes').order_by('category', 'created_at')
@@ -371,7 +372,7 @@ class PayslipViewSet(SoftDeleteViewSet):
     parser_classes = PARSERS
 
     def get_permissions(self):
-        return [IsStaffMember()] if self.action in ('list', 'retrieve') else [IsAdmin()]
+        return [IsStaffMember()] if self.action in ('list', 'retrieve') else [IsHR()]
 
     def get_queryset(self):
         rows = models.Payslip.objects.select_related('employee').order_by('-period_to', '-created_at')

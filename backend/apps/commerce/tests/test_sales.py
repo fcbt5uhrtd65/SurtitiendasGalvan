@@ -116,3 +116,20 @@ def test_wompi_only_accepts_signed_events(shop, settings):
     assert hook.post(url, event(cents, 'e'), format='json').status_code == 200
     assert hook.post(url, event(cents, 'e'), format='json').status_code == 200
     assert Order.objects.get(pk=order['id']).payment_status == 'PAGADO'
+
+
+def test_orders_role_manages_shipments(shop):
+    admin, cli, variant = shop
+    orders, seller = client('pedidos@x.co', 'PEDIDOS'), client('vende@x.co', 'VENDEDOR')
+    first, second = buy(cli, variant).data, buy(cli, variant).data
+    carrier = orders.post(f'{API}/carriers/', {'code': 'PRUEBA', 'name': 'Prueba'}, format='json')
+    assert carrier.status_code == 201, carrier.data
+    for order in (first, second):
+        assert orders.post(f'{API}/orders/{order["id"]}/change_status/', {'status': 'CONFIRMADO'}, format='json').status_code == 200
+    guide = {'carrier': carrier.data['id'], 'tracking_number': 'G-1'}
+    assert seller.post(f'{API}/orders/{first["id"]}/shipment/', guide, format='json').status_code == 403
+    assert orders.post(f'{API}/orders/{first["id"]}/shipment/', guide, format='json').status_code == 200
+    assert orders.post(f'{API}/orders/{second["id"]}/shipment/', guide, format='json').status_code == 400  # guía repetida
+    assert orders.post(f'{API}/orders/{first["id"]}/shipment/', {'status': 'ENTREGADO'}, format='json').status_code == 200
+    assert orders.post(f'{API}/orders/{first["id"]}/shipment/', {'status': 'EN_TRANSITO'}, format='json').status_code == 400
+    assert orders.get(f'{API}/customers/').status_code == 403

@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
+import { useAdmin } from '../../../context/AdminContext';
 
 const SECTIONS: [string, string, string][] = [
   ['empleados', 'Empleados', 'Expedientes y documentos'],
@@ -16,10 +17,12 @@ const SECTIONS: [string, string, string][] = [
 ];
 
 export default function HrLayout() {
+  // Las cuentas de contabilidad (y sus claves) solo las maneja el administrador.
+  const admin = useAdmin().currentUser?.role === 'ADMIN';
   return (
     <div className="mx-auto max-w-[1500px] p-4 md:p-6">
       <nav aria-label="Recursos Humanos" className="mb-5 flex flex-wrap gap-2">
-        {SECTIONS.map(([path, name, hint]) => (
+        {SECTIONS.filter(([path]) => admin || path !== 'accesos').map(([path, name, hint]) => (
           <NavLink key={path} to={path} title={hint}
             className={({ isActive }) => `whitespace-nowrap rounded-xl px-3.5 py-2 text-[13px] font-semibold transition-colors ${isActive ? 'bg-navy text-white shadow-md' : 'bg-white text-ink shadow-sm hover:text-navy'}`}>
             {name}

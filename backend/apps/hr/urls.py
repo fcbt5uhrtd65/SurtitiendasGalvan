@@ -1,7 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from apps.hr import views, views_ext
+from apps.hr import emergency, views, views_ext
 
 router = DefaultRouter()
 router.register('sedes', views.SedeViewSet, basename='hr-sede')
@@ -20,6 +20,7 @@ for prefix, view in [
     router.register(prefix, view, basename=f'hr-{prefix}')
 
 urlpatterns = [
+    path('emergency-contacts/', emergency.EmergencyContactsView.as_view(), name='hr-emergency'),
     path('holidays/', views_ext.HolidayView.as_view(), name='hr-holidays'),
     path('employees/<uuid:pk>/trajectory/', views_ext.TrajectoryView.as_view(), name='hr-trajectory'),
     path('employees/<uuid:pk>/image/<str:kind>/', views_ext.ImageView.as_view(), name='hr-image'),

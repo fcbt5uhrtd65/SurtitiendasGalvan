@@ -9,9 +9,12 @@ const ROLES: Record<StaffRole, { name: string; tint: string; can: string[] }> = 
   ADMIN: { name: 'Administrador', tint: 'bg-[#ffdee4] text-brand-red', can: ['Todo el panel', 'Precios, descuentos y envíos', 'Recursos Humanos y usuarios'] },
   VENDEDOR: { name: 'Vendedor', tint: 'bg-[#dfe5f5] text-navy', can: ['Resumen y productos', 'Pedidos y clientes', 'Recibos y reportes'] },
   CONTABILIDAD: { name: 'Contador', tint: 'bg-[#fdf0c4] text-[#8a6100]', can: ['Cuentas de cobro'] },
+  PEDIDOS: { name: 'Pedidos y envíos', tint: 'bg-[#d9f0e3] text-[#17663f]', can: ['Pedidos y su estado', 'Guías y transportadoras', 'Tarifas de envío'] },
+  RRHH: { name: 'Recursos Humanos', tint: 'bg-[#d6eef5] text-[#0b5d74]', can: ['Empleados y expedientes', 'Solicitudes, nómina y asistencia', 'Contactos de emergencia'] },
+  SEGURIDAD_SALUD: { name: 'Seguridad y salud', tint: 'bg-[#ffe6d1] text-[#9a4a00]', can: ['Contactos de emergencia'] },
   EMPLEADO: { name: 'Empleado', tint: 'bg-[#e8dff9] text-[#5b3fa8]', can: ['Su portal: solicitudes y comprobantes'] },
 };
-const ASSIGNABLE: StaffRole[] = ['VENDEDOR', 'CONTABILIDAD', 'ADMIN'];
+const ASSIGNABLE: StaffRole[] = ['VENDEDOR', 'PEDIDOS', 'RRHH', 'SEGURIDAD_SALUD', 'CONTABILIDAD', 'ADMIN'];
 
 const blank = { first_name: '', last_name: '', email: '', phone: '', role: 'VENDEDOR' as StaffRole, password: '' };
 const field = 'h-11 w-full rounded-xl px-3 text-sm outline-none';
@@ -162,7 +165,7 @@ export default function Users() {
             ) : (
               <fieldset>
                 <legend className="mb-2 text-xs font-semibold text-stone">Rol</legend>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {ASSIGNABLE.map(role => (
                     <button key={role} type="button" aria-pressed={form.role === role} onClick={() => setForm({ ...form, role })}
                       className={`rounded-xl px-2 py-2.5 text-xs font-bold ${form.role === role ? 'bg-navy text-white shadow-md' : 'bg-cream text-ink'}`}>

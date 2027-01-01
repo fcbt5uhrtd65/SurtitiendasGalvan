@@ -18,7 +18,7 @@ from apps.commerce.domain.value_objects import OrderStatus
 from apps.commerce.infrastructure import models
 from apps.commerce.infrastructure.serializers import OrderSerializer
 from apps.hr.models import Employee
-from apps.identity.interfaces.permissions import IsAdmin, IsAdminOrVendedor
+from apps.identity.interfaces.permissions import IsAdmin, IsOrderStaff, IsOrders
 
 
 def _dates(serializer, attrs):
@@ -121,7 +121,7 @@ class CarrierViewSet(AdminViewSet):
     serializer_class = CarrierSerializer
 
     def get_permissions(self):
-        return [IsAdminOrVendedor()] if self.action in ('list', 'retrieve') else [IsAdmin()]
+        return [IsOrderStaff()] if self.action in ('list', 'retrieve') else [IsOrders()]
 
     def get_queryset(self):
         return models.Carrier.objects.order_by('name')
@@ -222,7 +222,8 @@ class OrderPaymentView(APIView):
 class OrderShipmentView(APIView):
     """Guía del pedido y sus movimientos."""
 
-    permission_classes = [IsAdminOrVendedor]
+    permission_classes = [IsOrders]
+    FINAL = ('ENTREGADO', 'DEVUELTO', 'CANCELADO')
     ORDER_STATUS = {'RECOGIDO': 'ENVIADO', 'EN_TRANSITO': 'EN_TRANSITO', 'ENTREGADO': 'ENTREGADO', 'DEVUELTO': 'DEVUELTO'}
 
     class Serializer(serializers.ModelSerializer):
@@ -236,8 +237,14 @@ class OrderShipmentView(APIView):
         if order.status in ('PENDIENTE', 'CANCELADO'):
             raise ValidationError({'detail': 'Confirma el pedido antes de despacharlo.'})
         shipment, _ = models.Shipment.objects.get_or_create(order=order)
+        if shipment.status in self.FINAL:
+            raise ValidationError({'detail': f'El envío ya está {shipment.get_status_display().lower()} y no admite cambios.'})
         serializer = self.Serializer(shipment, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
+        carrier = serializer.validated_data.get('carrier', shipment.carrier)
+        guide = serializer.validated_data.get('tracking_number', shipment.tracking_number)
+        if guide and carrier and models.Shipment.objects.filter(carrier=carrier, tracking_number__iexact=guide).exclude(pk=shipment.pk).exists():
+            raise ValidationError({'tracking_number': f'Esa guía de {carrier.name} ya está en otro pedido.'})
         shipment = serializer.save()
         event = request.data.get('status')
         if not event and shipment.status == 'PENDIENTE' and shipment.tracking_number:

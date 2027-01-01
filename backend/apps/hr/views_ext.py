@@ -16,7 +16,7 @@ from apps.hr.attendance import import_punches
 from apps.hr.holidays import holidays
 from apps.hr.payroll import liquidate
 from apps.hr.views import PARSERS, IsStaffMember, SoftDeleteViewSet, display_name, is_admin, log
-from apps.identity.interfaces.permissions import IsAdmin
+from apps.identity.interfaces.permissions import IsHR
 
 P = models.PayrollPeriod.Status
 
@@ -25,7 +25,7 @@ class Scoped(SoftDeleteViewSet):
     """El administrador hace todo; cada empleado solo consulta lo suyo (?mine=1 para el portal)."""
 
     def get_permissions(self):
-        return [IsStaffMember()] if self.action in ('list', 'retrieve') else [IsAdmin()]
+        return [IsStaffMember()] if self.action in ('list', 'retrieve') else [IsHR()]
 
     def scope(self, rows):
         params = self.request.query_params
@@ -269,7 +269,7 @@ class FieldSettingViewSet(SoftDeleteViewSet):
 class TrajectoryView(APIView):
     """Historial de salarios y cargos de una persona."""
 
-    permission_classes = [IsAdmin]
+    permission_classes = [IsHR]
 
     def get(self, request, pk):
         employee = models.Employee.objects.filter(pk=pk).first()

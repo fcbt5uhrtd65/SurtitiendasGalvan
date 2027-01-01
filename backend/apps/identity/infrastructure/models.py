@@ -13,6 +13,9 @@ class Role(models.Model):
         VENDEDOR = 'VENDEDOR', 'Vendedor'
         CONTABILIDAD = 'CONTABILIDAD', 'Contabilidad'
         EMPLEADO = 'EMPLEADO', 'Empleado'
+        PEDIDOS = 'PEDIDOS', 'Pedidos y envíos'
+        SEGURIDAD_SALUD = 'SEGURIDAD_SALUD', 'Seguridad y salud'
+        RRHH = 'RRHH', 'Recursos Humanos'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=20, choices=Name.choices, unique=True)

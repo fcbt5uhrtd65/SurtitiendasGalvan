@@ -20,7 +20,7 @@ const navItems = [
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>,
   },
   {
-    to: '/admin/orders', label: 'Pedidos', roles: STORE_ROLES,
+    to: '/admin/orders', label: 'Pedidos', roles: [...STORE_ROLES, 'PEDIDOS'],
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>,
   },
   {
@@ -28,7 +28,7 @@ const navItems = [
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>,
   },
   {
-    to: '/admin/shipping', label: 'Envíos', roles: ['ADMIN'],
+    to: '/admin/shipping', label: 'Envíos', roles: ['ADMIN', 'PEDIDOS'],
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 6h13v11H1z"/><path d="M14 9h4l4 4v4h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>,
   },
   {
@@ -48,7 +48,11 @@ const navItems = [
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>,
   },
   {
-    to: '/admin/rrhh', label: 'Recursos Humanos', roles: ['ADMIN'],
+    to: '/admin/emergencias', label: 'Contactos de emergencia', roles: ['ADMIN', 'RRHH', 'SEGURIDAD_SALUD'],
+    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>,
+  },
+  {
+    to: '/admin/rrhh', label: 'Recursos Humanos', roles: ['ADMIN', 'RRHH'],
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>,
   },
 ];
@@ -56,7 +60,7 @@ const navItems = [
 const NAV_GROUPS = [
   { title: 'General', paths: ['/admin/dashboard', '/admin/portal'] },
   { title: 'Ventas', paths: ['/admin/orders', '/admin/customers', '/admin/documents', '/admin/cuentas-cobro'] },
-  { title: 'Gestión', paths: ['/admin/products', '/admin/descuentos', '/admin/shipping', '/admin/rrhh', '/admin/usuarios'] },
+  { title: 'Gestión', paths: ['/admin/products', '/admin/descuentos', '/admin/shipping', '/admin/rrhh', '/admin/emergencias', '/admin/usuarios'] },
 ];
 
 export default function AdminLayout() {
@@ -79,7 +83,7 @@ export default function AdminLayout() {
 
   const pendingOrders = orders.filter(o => o.status === 'PENDIENTE' || o.status === 'CONFIRMADO' || o.status === 'EMPACADO').length;
   const lowStock = products.filter(p => p.isActive !== false && p.stock > 0 && p.stock <= 5).length;
-  const alerts = role === 'CONTABILIDAD' || role === 'EMPLEADO' ? 0 : pendingOrders + lowStock;
+  const alerts = !STORE_ROLES.includes(role) ? 0 : pendingOrders + lowStock;
   const current = navItems.find(item => location.pathname.startsWith(item.to));
   const initials = (currentUser?.name || 'Admin').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
   const badges: Record<string, number> = { '/admin/orders': pendingOrders, '/admin/products': lowStock };

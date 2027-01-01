@@ -1,6 +1,6 @@
 import { apiFetch, apiFetchAll } from './http';
 
-export type StaffRole = 'ADMIN' | 'VENDEDOR' | 'CONTABILIDAD' | 'EMPLEADO';
+export type StaffRole = 'ADMIN' | 'VENDEDOR' | 'CONTABILIDAD' | 'EMPLEADO' | 'PEDIDOS' | 'SEGURIDAD_SALUD' | 'RRHH';
 
 export interface StaffUser {
   id: string;

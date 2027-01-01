@@ -10,7 +10,7 @@ from apps.identity.infrastructure.models import Role, User
 from apps.identity.interfaces.permissions import IsAdmin
 
 # Los empleados se crean desde Recursos Humanos y los clientes se registran solos.
-ASSIGNABLE = [Role.Name.ADMIN, Role.Name.VENDEDOR, Role.Name.CONTABILIDAD]
+ASSIGNABLE = [Role.Name.ADMIN, Role.Name.VENDEDOR, Role.Name.CONTABILIDAD, Role.Name.PEDIDOS, Role.Name.SEGURIDAD_SALUD, Role.Name.RRHH]
 
 
 class StaffUserSerializer(serializers.ModelSerializer):

@@ -21,5 +21,23 @@ class IsAdminOrVendedor(HasRole):
     allowed_roles = {Role.Name.ADMIN, Role.Name.VENDEDOR}
 
 
+class IsOrders(HasRole):
+    """Envíos: guías, transportadoras y tarifas."""
+
+    allowed_roles = {Role.Name.ADMIN, Role.Name.PEDIDOS}
+
+
+class IsOrderStaff(HasRole):
+    allowed_roles = {Role.Name.ADMIN, Role.Name.VENDEDOR, Role.Name.PEDIDOS}
+
+
+class IsSafety(HasRole):
+    allowed_roles = {Role.Name.ADMIN, Role.Name.RRHH, Role.Name.SEGURIDAD_SALUD}
+
+
+class IsHR(HasRole):
+    allowed_roles = {Role.Name.ADMIN, Role.Name.RRHH}
+
+
 class IsAccounting(HasRole):
     allowed_roles = {Role.Name.ADMIN, Role.Name.CONTABILIDAD}

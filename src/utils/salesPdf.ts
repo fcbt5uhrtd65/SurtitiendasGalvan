@@ -70,14 +70,14 @@ export function header(doc: jsPDF, logo: string, title: string, meta: string[]):
   return y + 8;
 }
 
-interface Column {
+export interface Column {
   title: string;
   width: number;
   align?: 'left' | 'right';
 }
 
 /** Tabla con ajuste de texto y salto de página. Los anchos están en mm. */
-function table(doc: jsPDF, columns: Column[], rows: string[][], y: number): number {
+export function table(doc: jsPDF, columns: Column[], rows: string[][], y: number): number {
   const height = doc.internal.pageSize.getHeight();
   const total = columns.reduce((s, c) => s + c.width, 0);
   const cellX = (i: number) => {

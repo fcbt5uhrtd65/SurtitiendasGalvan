@@ -9,14 +9,14 @@ from rest_framework.views import APIView
 from apps.commerce.application.use_cases.shipping import cost_for, estimate_for, find_zone
 from apps.commerce.infrastructure.models import ShippingSettings, ShippingZone
 from apps.commerce.infrastructure.serializers import ShippingSettingsSerializer, ShippingZoneSerializer
-from apps.identity.interfaces.permissions import IsAdmin
+from apps.identity.interfaces.permissions import IsOrders
 
 
 class ShippingInfoView(APIView):
     """Tarifas visibles para la tienda; solo el administrador cambia los ajustes."""
 
     def get_permissions(self):
-        return [AllowAny()] if self.request.method == 'GET' else [IsAdmin()]
+        return [AllowAny()] if self.request.method == 'GET' else [IsOrders()]
 
     def get(self, request):
         return Response({
@@ -59,7 +59,7 @@ class ShippingQuoteView(APIView):
 class ShippingZoneViewSet(viewsets.ModelViewSet):
     queryset = ShippingZone.objects.all()
     serializer_class = ShippingZoneSerializer
-    permission_classes = [IsAdmin]
+    permission_classes = [IsOrders]
     pagination_class = None
 
     def perform_destroy(self, instance):

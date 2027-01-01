@@ -10,11 +10,17 @@ export type { Order, OrderStatus } from '../services/orders.service';
 export type { Customer } from '../services/customers.service';
 
 /** Roles que tienen panel. Cualquier otro es cliente de la tienda. */
-export const STAFF_ROLES = new Set(['ADMIN', 'VENDEDOR', 'CONTABILIDAD', 'EMPLEADO']);
+export const STAFF_ROLES = new Set(['ADMIN', 'VENDEDOR', 'CONTABILIDAD', 'EMPLEADO', 'PEDIDOS', 'SEGURIDAD_SALUD', 'RRHH']);
 
 /** Ruta de inicio del panel según el rol. */
-export const homePathForRole = (role?: string) =>
-  role === 'CONTABILIDAD' ? '/admin/cuentas-cobro' : role === 'EMPLEADO' ? '/admin/portal' : '/admin/dashboard';
+const HOME: Record<string, string> = {
+  CONTABILIDAD: '/admin/cuentas-cobro', EMPLEADO: '/admin/portal',
+  PEDIDOS: '/admin/shipping', SEGURIDAD_SALUD: '/admin/emergencias', RRHH: '/admin/rrhh',
+};
+export const homePathForRole = (role?: string) => HOME[role ?? ''] ?? '/admin/dashboard';
+
+/** Roles que no consultan la tienda (el backend les respondería 403). */
+const NO_STORE = ['CONTABILIDAD', 'EMPLEADO', 'SEGURIDAD_SALUD', 'RRHH'];
 
 interface AdminState {
   isAuthenticated: boolean;
@@ -73,12 +79,11 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const refreshCustomers = () => customersService.listCustomers().then(setCustomers).catch(() => setCustomers([]));
 
   useEffect(() => {
-    // Contabilidad y empleados no consultan la tienda (el backend les respondería 403).
-    if (!isAuthenticated || currentUser?.role === 'CONTABILIDAD' || currentUser?.role === 'EMPLEADO') return;
+    if (!isAuthenticated || NO_STORE.includes(currentUser?.role ?? '')) return;
     catalogService.listCategories().then(setCategories).catch(() => setCategories([]));
     refreshProducts();
     refreshOrders();
-    refreshCustomers();
+    if (currentUser?.role !== 'PEDIDOS') refreshCustomers();
   }, [isAuthenticated, currentUser?.role]);
 
   // Con recarga, para que la tienda tampoco conserve la sesión en memoria.
@@ -132,7 +137,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
 
   const updateOrderStatus = async (id: string, status: ordersService.OrderStatus) => {
     await ordersService.changeOrderStatus(id, status);
-    await Promise.all([refreshOrders(), refreshCustomers()]);
+    await Promise.all([refreshOrders(), currentUser?.role === 'PEDIDOS' ? null : refreshCustomers()]);
   };
 
   return (

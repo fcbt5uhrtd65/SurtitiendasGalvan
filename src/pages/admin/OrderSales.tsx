@@ -9,18 +9,22 @@ import * as sales from '../../services/sales.service';
 const input = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0F2A5F]';
 const caption = 'mb-1 block text-xs font-medium text-gray-500';
 const STEPS: [string, string][] = [
-  ['GUIA_GENERADA', 'Guía generada'], ['RECOGIDA_PROGRAMADA', 'Recogida programada'], ['RECOGIDO', 'Recogido'],
+  ['GENERANDO_GUIA', 'Generando guía'], ['GUIA_GENERADA', 'Guía generada'], ['RECOGIDA_PROGRAMADA', 'Recogida programada'], ['RECOGIDO', 'Recogido'],
   ['EN_TRANSITO', 'En tránsito'], ['EN_REPARTO', 'En reparto'], ['ENTREGADO', 'Entregado'], ['NOVEDAD', 'Con novedad'],
   ['DEVUELTO', 'Devuelto'], ['CANCELADO', 'Cancelado'],
 ];
 
+const FINAL = ['ENTREGADO', 'DEVUELTO', 'CANCELADO'];
+
 /** Pago, guía de envío y vendedor de un pedido. */
-export default function OrderSales({ order }: { order: Order }) {
+export default function OrderSales({ order, shippingOnly = false }: { order: Order; shippingOnly?: boolean }) {
   const { reloadOrders, currentUser } = useAdmin();
   const admin = currentUser?.role === 'ADMIN';
   const [carriers, setCarriers] = useState<sales.Carrier[]>([]);
   const [sellers, setSellers] = useState<{ id: string; first_name: string; last_name: string }[]>([]);
   const ship = order.shipment;
+  const canShip = admin || currentUser?.role === 'PEDIDOS';
+  const closed = !!ship && FINAL.includes(ship.status);
   const [guide, setGuide] = useState({ carrier: ship?.carrier ?? '', tracking_number: ship?.tracking_number ?? '', estimated_at: ship?.estimated_at ?? '' });
   const [event, setEvent] = useState({ status: '', description: '', location: '' });
   const [reference, setReference] = useState('');
@@ -42,9 +46,9 @@ export default function OrderSales({ order }: { order: Order }) {
   const open = !['CANCELADO', 'DEVUELTO'].includes(order.status);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      <div className="space-y-3">
-        {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
+    <div className={shippingOnly ? 'space-y-3' : 'grid gap-5 lg:grid-cols-2'}>
+      {error && <p role="alert" className={`rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700 ${shippingOnly ? '' : 'lg:col-span-2'}`}>{error}</p>}
+      {!shippingOnly && <div className="space-y-3">
         <div>
           <p className={caption}>Pago · {PAYMENT_LABELS[order.paymentStatus]}</p>
           {admin && open && order.quotePending && (
@@ -77,11 +81,15 @@ export default function OrderSales({ order }: { order: Order }) {
             </div>
           ) : <p className="text-sm text-gray-700">{order.sellerName || 'Sin vendedor'}</p>}
         </div>
-      </div>
+      </div>}
 
       {!['PENDIENTE', 'CANCELADO'].includes(order.status) && (
         <div className="space-y-2">
           <p className={caption}>Guía de envío{ship && ` · ${ship.status_label}`}</p>
+          {ship?.tracking_number && <p className="text-sm text-gray-700">{ship.carrier_name} · guía {ship.tracking_number}
+            {ship.tracking_url && <> · <a href={ship.tracking_url} target="_blank" rel="noreferrer" className="font-semibold text-[#0F2A5F]">Rastrear ↗</a></>}</p>}
+          {closed && <p className="text-xs text-gray-500">El envío está cerrado y ya no admite cambios.</p>}
+          {canShip && !closed && <>
           <form className="grid gap-2 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); run(() => sales.saveShipment(order.id, { ...guide, carrier: guide.carrier || null, estimated_at: guide.estimated_at || null })); }}>
             <select aria-label="Transportadora" value={guide.carrier} onChange={e => setGuide({ ...guide, carrier: e.target.value })} className={input}>
               <option value="">Transportadora…</option>
@@ -103,6 +111,7 @@ export default function OrderSales({ order }: { order: Order }) {
             <input aria-label="Detalle" placeholder="Detalle (opcional)" value={event.description} onChange={e => setEvent({ ...event, description: e.target.value })} className={input} />
             <button disabled={busy} className={btnSecondary}>Agregar movimiento</button>
           </form>
+          </>}
           {ship && ship.events.length > 0 && (
             <ul className="space-y-1 text-xs text-gray-600">
               {ship.events.map((e, i) => <li key={i}>{new Date(e.date).toLocaleString('es-CO')} · {e.label}{e.location && ` · ${e.location}`}{e.description && ` — ${e.description}`}</li>)}

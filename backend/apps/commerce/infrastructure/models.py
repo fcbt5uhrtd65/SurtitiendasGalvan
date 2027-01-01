@@ -201,7 +201,7 @@ class Carrier(BaseModel):
 
 
 SHIPMENT_STATUS = [
-    ('PENDIENTE', 'Pendiente'), ('GUIA_GENERADA', 'Guía generada'), ('RECOGIDA_PROGRAMADA', 'Recogida programada'),
+    ('PENDIENTE', 'Pendiente'), ('GENERANDO_GUIA', 'Generando guía'), ('GUIA_GENERADA', 'Guía generada'), ('RECOGIDA_PROGRAMADA', 'Recogida programada'),
     ('RECOGIDO', 'Recogido'), ('EN_TRANSITO', 'En tránsito'), ('EN_REPARTO', 'En reparto'), ('ENTREGADO', 'Entregado'),
     ('NOVEDAD', 'Con novedad'), ('DEVUELTO', 'Devuelto'), ('CANCELADO', 'Cancelado'),
 ]

@@ -23,7 +23,7 @@ from apps.commerce.infrastructure.serializers import (
     UpdateOrderStatusSerializer,
 )
 from apps.customers.application.use_cases import create_customer_profile_for_user
-from apps.identity.interfaces.permissions import IsAdminOrVendedor
+from apps.identity.interfaces.permissions import IsOrderStaff
 
 
 def customer_of(request):
@@ -85,7 +85,8 @@ class OrderViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         queryset = Order.objects.select_related('customer__user').prefetch_related('lines', 'status_history')
-        if self.request.user.is_admin_role or self.request.user.is_vendedor_role:
+        user = self.request.user
+        if user.is_admin_role or user.is_vendedor_role or user.role.name == 'PEDIDOS':
             return queryset
         return queryset.filter(customer=customer_of(self.request))
 
@@ -101,7 +102,7 @@ class OrderViewSet(viewsets.ReadOnlyModelViewSet):
         )
         return Response(OrderSerializer(order).data)
 
-    @action(detail=True, methods=['post'], permission_classes=[IsAdminOrVendedor])
+    @action(detail=True, methods=['post'], permission_classes=[IsOrderStaff])
     def change_status(self, request, pk=None):
         serializer = UpdateOrderStatusSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
