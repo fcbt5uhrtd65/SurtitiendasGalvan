@@ -23,8 +23,11 @@ def _payable(order: Order) -> bool:
 def checkout_url(order: Order) -> str:
     if not _payable(order):
         return ''
-    reference = f'{order.number or order.id}-{int(order.total * 100)}'
     cents = int(order.total * 100)
+    base_reference = f'{order.number or order.id}-{cents}'
+    failed = Payment.objects.filter(order=order, provider='WOMPI', reference__startswith=base_reference,
+                                    status__in=['DECLINED', 'ERROR', 'VOIDED']).count()
+    reference = f'{base_reference}-{failed + 1}' if failed else base_reference
     signature = hashlib.sha256(f'{reference}{cents}COP{settings.WOMPI_INTEGRITY_SECRET}'.encode()).hexdigest()
     Payment.objects.get_or_create(reference=reference, defaults={
         'order': order, 'provider': 'WOMPI', 'amount_in_cents': cents, 'payment_method': order.payment_method})

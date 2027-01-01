@@ -47,6 +47,7 @@ import { Catalogs, Sedes } from './pages/admin/hr/Setup';
 import NotFound from './pages/NotFound';
 import AdminShipping from './pages/admin/Shipping';
 import AdminEmergency from './pages/admin/Emergency';
+import AdminPayments from './pages/admin/Payments';
 
 export const router = createBrowserRouter([
   {
@@ -91,6 +92,7 @@ export const router = createBrowserRouter([
       { path: 'orders', Component: AdminOrders },
       { path: 'shipping', Component: AdminShipping },
       { path: 'emergencias', Component: AdminEmergency },
+      { path: 'pagos', Component: AdminPayments },
       { path: 'descuentos', Component: AdminDiscounts },
       { path: 'customers', Component: Customers },
       { path: 'usuarios', Component: AdminUsers },

@@ -2,6 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from apps.commerce.interfaces.shipping_views import ShippingInfoView, ShippingQuoteView, ShippingZoneViewSet
+from apps.commerce.interfaces.payment_views import PaymentListView
 from apps.commerce.interfaces.views import CartItemView, CartView, CheckoutView
 
 router = SimpleRouter()
@@ -18,6 +19,7 @@ for prefix, view in [
 urlpatterns = [
     path('discounts/wholesale/', sales_views.WholesaleView.as_view(), name='wholesale'),
     path('discounts/check/', sales_views.CheckCodeView.as_view(), name='discount-check'),
+    path('payments/', PaymentListView.as_view(), name='payments'),
     path('payments/wompi/webhook/', sales_views.WompiWebhookView.as_view(), name='wompi-webhook'),
     path('orders/<uuid:pk>/payment/', sales_views.OrderPaymentView.as_view(), name='order-payment'),
     path('orders/<uuid:pk>/shipment/', sales_views.OrderShipmentView.as_view(), name='order-shipment'),

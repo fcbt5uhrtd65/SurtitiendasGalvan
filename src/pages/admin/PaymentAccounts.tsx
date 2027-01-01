@@ -1,3 +1,4 @@
+import { Title } from '../../components/admin';
 import { localDate } from '../../utils/date';
 import { useEffect, useRef, useState } from 'react';
 import * as accounting from '../../services/accounting.service';
@@ -486,7 +487,7 @@ export default function PaymentAccounts() {
     <div className="mx-auto max-w-7xl p-4 md:p-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
         <div>
-          <h1>Cuentas de cobro</h1>
+          <Title>Cuentas de cobro</Title>
           <p className="text-sm text-gray-500 mt-0.5">Genera el documento de cobro para contratistas. Se descarga en PDF al crearla.</p>
         </div>
         <div className="flex bg-gray-100 rounded-lg p-1 text-sm font-semibold">

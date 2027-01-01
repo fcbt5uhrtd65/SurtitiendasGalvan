@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router';
 import CustomerCrm from './CustomerCrm';
 import { orderRef } from '../../utils/orderRef';
 import { useEffect, useState } from 'react';
-import { btnPrimary, btnSecondary } from '../../components/admin';
+import { Title, btnPrimary, btnSecondary } from '../../components/admin';
 import { ApiError } from '../../services/http';
 import { useAdmin } from '../../context/AdminContext';
 import { formatPrice } from '../../data/products';
@@ -66,7 +66,7 @@ export default function Customers() {
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h1 className="text-xl font-bold text-[#0F2A5F]">Clientes</h1>
+          <Title>Clientes</Title>
           <p className="text-sm text-gray-500 mt-0.5">{customers.length} registrados · {activeCustomers} con compras</p>
         </div>
       </div>

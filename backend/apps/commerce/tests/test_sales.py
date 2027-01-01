@@ -1,9 +1,11 @@
 import hashlib
 from datetime import timedelta
 from decimal import Decimal
+from io import BytesIO
 
 import pytest
 from django.utils import timezone
+from openpyxl import load_workbook
 from rest_framework.test import APIClient
 
 from apps.catalog.infrastructure.models import Category, Price, Product, ProductVariant
@@ -133,3 +135,18 @@ def test_orders_role_manages_shipments(shop):
     assert orders.post(f'{API}/orders/{first["id"]}/shipment/', {'status': 'ENTREGADO'}, format='json').status_code == 200
     assert orders.post(f'{API}/orders/{first["id"]}/shipment/', {'status': 'EN_TRANSITO'}, format='json').status_code == 400
     assert orders.get(f'{API}/customers/').status_code == 403
+
+
+def test_payments_list_filters_and_permissions(shop):
+    admin, cli, variant = shop
+    order = buy(cli, variant).data
+    assert admin.post(f'{API}/orders/{order["id"]}/payment/', {'reference': '=REF-9'}, format='json').status_code == 200
+    for role, code in (('PEDIDOS', 200), ('VENDEDOR', 403), ('RRHH', 403)):
+        assert client(f'{role}@p.co'.lower(), role).get(f'{API}/payments/').status_code == code
+    assert cli.get(f'{API}/payments/').status_code == 403
+    data = admin.get(f'{API}/payments/?q=ref-9').data
+    assert (data['count'], data['totals']['approved'], data['totals']['amount']) == (1, 1, float(order['total']))
+    assert data['rows'][0]['order_number'] == 'PED-000001'
+    assert admin.get(f'{API}/payments/?status=REJECTED&from=2026-02-31&page=x').data['count'] == 0
+    book = load_workbook(BytesIO(admin.get(f'{API}/payments/?export=xlsx').content))
+    assert book.active['G2'].value == "'=REF-9"

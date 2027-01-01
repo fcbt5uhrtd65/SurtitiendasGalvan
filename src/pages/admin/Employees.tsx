@@ -1,3 +1,4 @@
+import { Title } from '../../components/admin';
 import { useEffect, useState } from 'react';
 import * as accounting from '../../services/accounting.service';
 import { ApiError } from '../../services/http';
@@ -56,7 +57,7 @@ export default function Employees() {
     <div>
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h1>Accesos contables</h1>
+          <Title>Accesos contables</Title>
           <p className="text-sm text-gray-500 mt-0.5">Personal interno con acceso al panel · {employees.length} registrados</p>
         </div>
         <button onClick={() => setDialog({ kind: 'create' })}

@@ -1,4 +1,4 @@
-import { apiFetch, apiFetchAll } from './http';
+import { apiBlob, apiFetch, apiFetchAll } from './http';
 
 export interface DiscountCode {
   id: string; code: string; name: string; seller: string | null; seller_name: string; discount_type: 'percent' | 'amount';
@@ -56,3 +56,17 @@ export const redeemReferral = (code: string) => send<MyReferral>('/customers/my-
 export const getProfile = (id: string) => apiFetch<CustomerProfile>(`/customers/${id}/`);
 export const saveProfile = (id: string, body: unknown) => send<CustomerProfile>(`/customers/${id}/`, 'PATCH', body);
 export const listSellers = () => apiFetchAll<{ id: string; first_name: string; last_name: string; status: string }>('/hr/employees/');
+
+export interface PaymentRow {
+  id: string; order: string; order_number: string; customer: string; provider: string; amount: number; status: string;
+  status_label: string; reference: string; method: string; transaction_id: string; registered_by: string; date: string;
+}
+export interface PaymentPage {
+  rows: PaymentRow[]; count: number; page: number; pages: number;
+  totals: { approved: number; pending: number; rejected: number; amount: number };
+}
+export type PaymentFilters = { q: string; status: string; from: string; to: string };
+const paymentQuery = (filters: PaymentFilters, extra: Record<string, string>) => new URLSearchParams({ ...filters, ...extra }).toString();
+export const listPayments = (f: PaymentFilters, page: number) => apiFetch<PaymentPage>(`/payments/?${paymentQuery(f, { page: String(page) })}`);
+export const allPayments = (f: PaymentFilters) => apiFetch<{ rows: PaymentRow[] }>(`/payments/?${paymentQuery(f, { all: '1' })}`).then(r => r.rows);
+export const paymentsExcel = (f: PaymentFilters) => apiBlob(`/payments/?${paymentQuery(f, { export: 'xlsx' })}`);

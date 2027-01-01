@@ -96,7 +96,7 @@ export default function Dashboard() {
   const top = Object.values(sold).sort((a, b) => b.revenue - a.revenue).slice(0, 5);
   const maxTop = Math.max(1, ...top.map(p => p.revenue));
 
-  const firstName = currentUser?.name?.split(' ')[0] || 'equipo';
+  const firstName = currentUser?.name?.split(/[ @]/)[0] || 'equipo';
   const isAdmin = currentUser?.role === 'ADMIN';
 
   const shortcuts = [
@@ -166,7 +166,7 @@ export default function Dashboard() {
         <Stat label="Clientes" value={String(customers.length)} note={`${customers.filter(c => c.totalOrders > 0).length} con compras`} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <section className={`${card} lg:col-span-2`}>
           <CardTitle title="Ventas de los últimos 7 días" note={`Total ${formatPrice(weekTotal)}`} />
           <div className="px-3 pb-3 pt-4">
@@ -205,7 +205,7 @@ export default function Dashboard() {
         </section>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <section className={`${card} overflow-hidden lg:col-span-2`}>
           <CardTitle title="Pedidos recientes" action="Ver todos" onAction={() => navigate('/admin/orders')} />
           {recent.length === 0 ? <Empty>Aún no hay pedidos.</Empty> : (

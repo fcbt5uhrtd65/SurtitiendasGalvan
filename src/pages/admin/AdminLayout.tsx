@@ -24,6 +24,10 @@ const navItems = [
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>,
   },
   {
+    to: '/admin/pagos', label: 'Pagos', roles: ['ADMIN', 'PEDIDOS'],
+    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>,
+  },
+  {
     to: '/admin/descuentos', label: 'Descuentos', roles: ['ADMIN'],
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>,
   },
@@ -59,7 +63,7 @@ const navItems = [
 
 const NAV_GROUPS = [
   { title: 'General', paths: ['/admin/dashboard', '/admin/portal'] },
-  { title: 'Ventas', paths: ['/admin/orders', '/admin/customers', '/admin/documents', '/admin/cuentas-cobro'] },
+  { title: 'Ventas', paths: ['/admin/orders', '/admin/pagos', '/admin/customers', '/admin/documents', '/admin/cuentas-cobro'] },
   { title: 'Gestión', paths: ['/admin/products', '/admin/descuentos', '/admin/shipping', '/admin/rrhh', '/admin/emergencias', '/admin/usuarios'] },
 ];
 

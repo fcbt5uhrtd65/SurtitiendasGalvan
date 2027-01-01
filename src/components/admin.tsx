@@ -6,11 +6,17 @@ export const btnPrimary = `${btn} bg-[#0F2A5F] text-white hover:bg-[#0A1D45]`;
 export const btnSecondary = `${btn} border border-gray-200 bg-white text-gray-700 hover:border-[#0F2A5F] hover:text-[#0F2A5F]`;
 export const card = 'admin-card';
 
+/** Igual que los títulos de la tienda: la primera palabra gruesa y el resto delgado. */
+export function Title({ children }: { children: string }) {
+  const [first, ...rest] = children.split(' ');
+  return <h1><span className="font-bold">{first}</span>{rest.length > 0 && <> <span className="font-extralight">{rest.join(' ')}</span></>}</h1>;
+}
+
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: React.ReactNode }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
       <div>
-        <h1>{title}</h1>
+        <Title>{title}</Title>
         {subtitle && <p className="mt-1 text-sm text-gray-500">{subtitle}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
