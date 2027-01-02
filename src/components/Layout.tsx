@@ -2,6 +2,8 @@ import { Outlet } from 'react-router';
 import Header from './Header';
 import Footer from './Footer';
 import MobileNav from './MobileNav';
+import CookieBanner from './CookieBanner';
+import WelcomeModal from './WelcomeModal';
 
 export default function Layout() {
   return (
@@ -12,6 +14,8 @@ export default function Layout() {
       </main>
       <Footer />
       <MobileNav />
+      <CookieBanner />
+      <WelcomeModal />
     </div>
   );
 }
