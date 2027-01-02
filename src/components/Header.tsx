@@ -18,15 +18,11 @@ export default function Header() {
   const accountRef = useRef<HTMLDivElement>(null);
   const [scrolledDown, setScrolledDown] = useState(false);
 
-  // La cabecera se esconde al bajar y vuelve al subir.
+  // La cabecera solo se ve arriba del todo: al bajar se va y no vuelve hasta regresar al inicio.
+  // Los dos límites distintos evitan que parpadee cerca del borde.
   useEffect(() => {
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = Math.max(0, window.scrollY);
-      if (Math.abs(y - last) < 8) return;
-      setScrolledDown(y > last && y > 120);
-      last = y;
-    };
+    const onScroll = () => setScrolledDown(hidden => window.scrollY > (hidden ? 20 : 120));
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
