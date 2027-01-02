@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
 import HelpCards from '../components/HelpCards';
-import TrustBar from '../components/TrustBar';
 import OfferBanners from '../components/OfferBanners';
 import OfferShowcase from '../components/OfferShowcase';
 import CategoryMosaic from '../components/CategoryMosaic';
 import SectionHeading from '../components/SectionHeading';
+import ProductCard from '../components/ProductCard';
 import ProductCarousel from '../components/ProductCarousel';
 import { useStore } from '../context/StoreContext';
 import { STATIONERY_IMAGE } from '../data/editorial';
@@ -13,7 +13,7 @@ import type { Product } from '../data/products';
 function ProductSection({ title, products }: { title: string; products: Product[] }) {
   if (!products.length) return null;
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-9 md:px-6 md:pt-20">
+    <section className="mx-auto max-w-7xl px-4 pt-9 max-md:hidden md:px-6 md:pt-20">
       <SectionHeading title={title} to="/products" />
       <ProductCarousel products={products} />
     </section>
@@ -24,7 +24,7 @@ export default function Home() {
   const { products, categories, catalogLoading } = useStore();
 
   return (
-    // En el celular las ofertas van de primeras (ver OfferShowcase).
+    // En el celular van primero las ofertas y los productos; las categorías quedan en su icono de abajo.
     <div className="flex flex-col [&>*]:w-full [&>*]:min-w-0">
       {/* Portada */}
       <section className="bg-cream">
@@ -48,7 +48,24 @@ export default function Home() {
 
       {catalogLoading && <p className="py-24 text-center text-sm text-stone">Cargando catálogo…</p>}
 
-      {categories.length > 0 && <CategoryMosaic categories={categories} products={products} />}
+      {categories.length > 0 && (
+        <div className="max-md:hidden">
+          <CategoryMosaic categories={categories} products={products} />
+        </div>
+      )}
+
+      {/* Solo celular: productos justo debajo de las ofertas. */}
+      {products.length > 0 && (
+        <section aria-label="Productos" className="px-4 pb-8 max-md:-order-1 md:hidden">
+          <SectionHeading title="Nuestros productos" />
+          <div className="grid grid-cols-2 gap-x-3 gap-y-8">
+            {products.filter(p => p.stock > 0 && !((p.originalPrice ?? 0) > p.price)).slice(0, 8).map(p => <ProductCard key={p.id} product={p} />)}
+          </div>
+          <div className="mt-6 text-center">
+            <Link to="/products" className="btn-dark px-6 py-3.5 text-xs tracking-[0.18em]">Ver todos los productos</Link>
+          </div>
+        </section>
+      )}
 
       <OfferShowcase />
       <div className="pt-6"><OfferBanners bare ownOnly /></div>
@@ -59,7 +76,6 @@ export default function Home() {
 
       <HelpCards />
 
-      <TrustBar />
     </div>
   );
 }

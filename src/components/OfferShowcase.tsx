@@ -21,7 +21,7 @@ export default function OfferShowcase() {
   return (
     <>
       {ordered.length > 0 && (
-        <section aria-label="Ofertas" className="mx-auto max-w-7xl px-4 pt-5 max-md:order-first max-md:pb-8 md:px-6 md:pt-20">
+        <section aria-label="Ofertas" className="mx-auto max-w-7xl px-4 pt-5 max-md:-order-2 max-md:pb-8 md:px-6 md:pt-20">
           <SectionHeading title="Ofertas del momento" to="/categories/ofertas" linkLabel="Ver todas" />
           <ProductCarousel products={ordered} />
         </section>

@@ -1,13 +1,13 @@
 import { Link, useLocation } from 'react-router';
 import { useStore } from '../context/StoreContext';
-import { Home as HomeIcon, Grid, Search, ShoppingCart, User } from './Icons';
+import { Home as HomeIcon, Grid, Package, ShoppingCart, User } from './Icons';
 
 // "paths": páginas que pertenecen a cada sección.
 const ITEMS = [
   { to: '/home', Icon: HomeIcon, label: 'Inicio', paths: ['/home'] },
-  { to: '/categories', Icon: Grid, label: 'Categorías', paths: ['/categories', '/products'] },
+  { to: '/categories', Icon: Grid, label: 'Categorías', paths: ['/categories'] },
   { to: '/cart', Icon: ShoppingCart, label: 'Carrito', paths: ['/cart', '/checkout', '/order-confirmed'] },
-  { to: '/search', Icon: Search, label: 'Buscar', paths: ['/search'] },
+  { to: '/products', Icon: Package, label: 'Productos', paths: ['/products', '/product', '/search'] },
   { to: '/account', Icon: User, label: 'Mi cuenta', paths: ['/account', '/profile', '/orders', '/addresses', '/login', '/register'] },
 ];
 const CART = 2;
