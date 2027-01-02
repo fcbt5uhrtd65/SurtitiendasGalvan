@@ -10,20 +10,20 @@ const FOCUS: Record<string, string> = { capilar: '72% 60%', libros: '25% 70%' };
 /** Mosaico de categorías: la primera grande y las dos que siguen a las cuatro primeras, anchas. */
 export default function CategoryMosaic({ categories, products }: { categories: Category[]; products: Product[] }) {
   return (
-    <section aria-label="Categorías" className="mx-auto max-w-7xl px-4 pt-16 md:px-6 md:pt-20 lg:grid lg:grid-cols-[240px_1fr] lg:gap-10">
-      <div className="mb-8 lg:mb-0">
-        <h2 className="text-4xl leading-[1.05] tracking-tight text-navy md:text-5xl">
+    <section aria-label="Categorías" className="mx-auto max-w-7xl px-4 pt-9 md:px-6 md:pt-20 lg:grid lg:grid-cols-[240px_1fr] lg:gap-10">
+      <div className="mb-4 md:mb-8 lg:mb-0">
+        <h2 className="text-[1.6rem] leading-[1.05] tracking-tight text-navy md:text-5xl">
           <span className="font-bold">Explora</span> <span className="font-extralight">por categoría</span>
         </h2>
-        <p className="mt-5 max-w-sm text-sm leading-relaxed text-stone">
+        <p className="mt-5 hidden max-w-sm text-sm leading-relaxed text-stone md:block">
           Todo lo que necesitas para tu casa, tu estudio y tu belleza, en un solo lugar.
         </p>
-        <Link to="/products" className="btn-soft mt-6 px-6 py-3.5 text-xs tracking-[0.18em]">
+        <Link to="/products" className="btn-soft mt-3 px-4 py-2 text-[11px] md:mt-6 md:px-6 md:py-3.5 md:text-xs tracking-[0.18em]">
           Ver todo · {products.length}
         </Link>
       </div>
 
-      <div className="grid auto-rows-[190px] grid-cols-2 gap-3 md:auto-rows-[240px] md:grid-cols-4 md:gap-4">
+      <div className="grid auto-rows-[120px] grid-cols-2 gap-3 md:auto-rows-[240px] md:grid-cols-4 md:gap-4">
         {categories.map((category, i) => {
           const image = categoryImage(category.slug) ?? products.find(p => p.categoryId === category.slug)?.image;
           const cutout = isCutout(image); // foto sobre blanco: se funde con el color de la tarjeta
@@ -51,9 +51,9 @@ export default function CategoryMosaic({ categories, products }: { categories: C
                 />
               )}
               {!cutout && <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />}
-              <span className={`absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-4 ${big ? 'md:p-6' : ''} ${cutout ? 'text-navy' : 'text-white'}`}>
+              <span className={`absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 md:p-4 ${big ? 'md:p-6' : ''} ${cutout ? 'text-navy' : 'text-white'}`}>
                 <span>
-                  <span className={`block font-bold leading-tight ${big ? 'text-2xl md:text-4xl' : 'text-base md:text-xl'}`}>{category.name}</span>
+                  <span className={`block font-bold leading-tight ${big ? 'text-xl md:text-4xl' : 'text-base md:text-xl'}`}>{category.name}</span>
                   <span className="block text-xs opacity-80">{count} producto{count !== 1 ? 's' : ''}</span>
                 </span>
                 <span aria-hidden className="text-xl">→</span>

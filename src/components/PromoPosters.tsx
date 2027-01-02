@@ -28,10 +28,10 @@ export default function PromoPosters() {
   return (
     <div aria-label="Promos Surti" role="group" className="mx-auto mb-8 max-w-4xl">
       {/* Un afiche grande y los demás pequeños a su lado. */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+      <div className="scrollbar-none flex snap-x gap-3 overflow-x-auto md:grid md:grid-cols-4 md:gap-4 md:overflow-visible">
         {PROMOS.map((promo, i) => (
           <button key={promo.file} type="button" onClick={() => setOpen(i)}
-            className={`group relative overflow-hidden rounded-2xl border border-line bg-white ${i === 0 ? 'col-span-2 md:row-span-2' : ''}`}>
+            className={`group relative overflow-hidden rounded-2xl border border-line bg-white max-md:w-[44%] max-md:flex-none max-md:snap-start ${i === 0 ? 'md:col-span-2 md:row-span-2' : ''}`}>
             <img src={`/promos/${promo.file}.webp`} alt={promo.name} loading="lazy" width={720} height={1280}
               className={`w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${i === 0 ? 'aspect-[9/16] md:absolute md:inset-0 md:aspect-auto md:h-full' : 'aspect-[9/16]'}`} />
           </button>

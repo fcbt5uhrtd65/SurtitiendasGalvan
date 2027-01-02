@@ -16,6 +16,20 @@ export default function Header() {
   const [searchFocused, setSearchFocused] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
+  const [scrolledDown, setScrolledDown] = useState(false);
+
+  // La cabecera se esconde al bajar y vuelve al subir.
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = Math.max(0, window.scrollY);
+      if (Math.abs(y - last) < 8) return;
+      setScrolledDown(y > last && y > 120);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const suggestions = suggestionsOpen ? searchProducts(products, query).slice(0, 6) : [];
 
@@ -45,7 +59,9 @@ export default function Header() {
   const badge = 'absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-red px-1 text-[9px] font-medium leading-none text-bone';
 
   return (
-    <header className="sticky top-0 z-50 bg-bone shadow-[0_2px_14px_rgb(0_0_0/0.07)]">
+    <header className={`sticky top-0 z-50 bg-bone shadow-[0_2px_14px_rgb(0_0_0/0.07)] transition-transform duration-300 motion-reduce:transition-none ${
+      scrolledDown && !searchFocused && !accountOpen ? '-translate-y-full shadow-none' : ''
+    }`}>
       <div className="bg-navy text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
         <div className="mx-auto flex h-9 max-w-7xl items-center justify-center gap-4 px-4 md:grid md:grid-cols-[1fr_auto_1fr] md:px-6">
           <Link to="/help#envios" className={topLink}><MapPin size={15} /> Envíos y cobertura</Link>
@@ -131,7 +147,7 @@ export default function Header() {
               <span className="block text-[11px] font-semibold text-navy">{purchases} de {LOYALTY_MILESTONE_ORDER_NUMBER} compras</span>
             </Link>
           )}
-          <div className="relative" ref={accountRef}>
+          <div className="relative hidden md:block" ref={accountRef}>
             <button
               type="button"
               onClick={() => currentUser ? setAccountOpen(o => !o) : navigate('/login')}
@@ -164,14 +180,14 @@ export default function Header() {
             <Heart size={20} />
             {favorites.length > 0 && <span className={badge}>{favorites.length}</span>}
           </NavLink>
-          <NavLink to="/cart" aria-label="Carrito" className={iconLink}>
+          <NavLink to="/cart" aria-label="Carrito" className={`${iconLink} max-md:hidden`}>
             <ShoppingCart size={20} />
             {cartCount > 0 && <span className={badge}>{cartCount}</span>}
           </NavLink>
         </div>
       </div>
 
-      <nav aria-label="Categorías" className="scrollbar-none overflow-x-auto border-t border-line bg-bone">
+      <nav aria-label="Categorías" className="scrollbar-none hidden overflow-x-auto bg-bone md:block">
         <ul className="mx-auto flex w-max gap-8 px-4 md:px-6">
           {[{ to: '/categories/ofertas', label: 'Ofertas' }, ...categories.map(c => ({ to: `/categories/${c.slug}`, label: c.name }))].map(item => (
             <li key={item.to}>

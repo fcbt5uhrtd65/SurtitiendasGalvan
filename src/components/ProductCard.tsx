@@ -31,9 +31,9 @@ export default function ProductCard({ product }: { product: Product }) {
 
       <div className="flex w-full flex-1 flex-col items-center pt-3">
         {/* La fila se reserva siempre para que los nombres queden alineados entre tarjetas. */}
-        <div className="flex min-h-7 items-center">
+        <div className="flex min-h-6 items-center md:min-h-7">
           {saving > 0 && (
-            <span className="rounded-full border-[1.5px] border-emerald-600 px-3 py-0.5 text-xs font-bold uppercase text-emerald-700 md:text-sm">
+            <span className="rounded-full border-[1.5px] border-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700 md:px-3 md:text-sm">
               −{product.discount}% oferta
             </span>
           )}
@@ -45,7 +45,7 @@ export default function ProductCard({ product }: { product: Product }) {
 
         <div className="mt-auto w-full pt-3">
           <p className="flex flex-wrap items-baseline justify-center gap-x-2">
-            <span className={`text-lg font-bold ${saving > 0 ? 'text-emerald-700' : 'text-ink'}`}>{formatPrice(product.price)}</span>
+            <span className={`text-base font-bold md:text-lg ${saving > 0 ? 'text-emerald-700' : 'text-ink'}`}>{formatPrice(product.price)}</span>
             {saving > 0 && <span className="text-xs text-stone line-through">{formatPrice(product.originalPrice!)}</span>}
           </p>
           <p className="min-h-4 text-xs font-semibold text-emerald-700">{saving > 0 && `Ahorras ${formatPrice(saving)}`}</p>
@@ -58,7 +58,7 @@ export default function ProductCard({ product }: { product: Product }) {
               onClick={() => addToCart(product)}
               disabled={soldOut}
               aria-label={`Agregar ${product.name} al carrito`}
-              className="btn-dark h-12 min-w-0 flex-1 px-3 text-xs sm:flex-none sm:px-6"
+              className="btn-dark h-10 min-w-0 md:h-12 flex-1 px-3 text-xs sm:flex-none sm:px-6"
             >
               {soldOut ? 'Sin stock' : <span>Agregar<span className="hidden xl:inline"> al carrito</span></span>}
             </button>
@@ -67,7 +67,7 @@ export default function ProductCard({ product }: { product: Product }) {
               onClick={() => toggleFavorite(product.id)}
               aria-label={fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}
               aria-pressed={fav}
-              className={`btn-soft h-12 w-12 flex-shrink-0 ${fav ? '!text-brand-red' : ''}`}
+              className={`btn-soft h-10 w-10 flex-shrink-0 md:h-12 md:w-12 ${fav ? '!text-brand-red' : ''}`}
             >
               <Heart size={18} filled={fav} />
             </button>

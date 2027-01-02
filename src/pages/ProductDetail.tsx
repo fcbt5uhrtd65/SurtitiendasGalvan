@@ -97,7 +97,7 @@ export default function ProductDetail() {
         <div className="mx-auto grid max-w-[1600px] gap-5 px-4 py-5 md:grid-cols-2 md:items-start md:gap-x-8 md:px-8 md:py-10 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,380px)] xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)_minmax(0,400px)]">
           {/* Foto: primero en el celular, al centro en computador */}
           <div className="min-w-0 md:col-start-1 md:row-span-2 md:row-start-1 lg:col-start-2">
-            <div className="mx-auto flex aspect-square w-full max-w-[640px] items-center justify-center">
+            <div className="mx-auto flex aspect-square w-full max-w-[640px] max-md:aspect-[4/3] items-center justify-center">
               <img src={images[activeImg]} alt={product.name} className="h-full w-full object-contain mix-blend-multiply" />
             </div>
             {images.length > 1 && (

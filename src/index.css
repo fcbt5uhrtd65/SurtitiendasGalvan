@@ -242,3 +242,9 @@ h1, h2, h3, h4, h5, h6 {
 .btn-dark { background: #172238; color: #fff; }
 .btn-dark:hover { background: var(--color-brand-red); }
 .btn-dark:disabled { background: #b9bdc7; cursor: default; }
+
+/* Celular: toda la tienda a una escala menor. Los campos se quedan en 16px para que el iPhone no haga zoom. */
+@media (max-width: 767px) {
+  html:has(.storefront) { font-size: 14px; }
+  .storefront :is(input, select, textarea) { font-size: 16px; }
+}
